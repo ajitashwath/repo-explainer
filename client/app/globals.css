@@ -1,26 +1,269 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* =============================================
+   REPO EXPLAINER — BRUTALIST DESIGN SYSTEM
+   Raw. Editorial. Confident. Developer-first.
+   ============================================= */
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-background: #000000;
+  --color-foreground: #e5e5e5;
+  --color-white: #ffffff;
+  --color-black: #000000;
+  --color-gray-100: #f5f5f5;
+  --color-gray-200: #e5e5e5;
+  --color-gray-300: #d4d4d4;
+  --color-gray-400: #a3a3a3;
+  --color-gray-500: #737373;
+  --color-gray-600: #525252;
+  --color-gray-700: #404040;
+  --color-gray-800: #262626;
+  --color-gray-900: #171717;
+  --color-accent: #ffffff;
+  --color-risk-low: #22c55e;
+  --color-risk-medium: #eab308;
+  --color-risk-high: #ef4444;
+  --font-mono: "JetBrains Mono", "Fira Code", "SF Mono", "Cascadia Code", ui-monospace, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* ---- Base ---- */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: #000000;
+  color: #e5e5e5;
+  font-family: var(--font-mono);
+  line-height: 1.6;
+}
+
+::selection {
+  background: #ffffff;
+  color: #000000;
+}
+
+/* ---- Scrollbar ---- */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #000;
+}
+::-webkit-scrollbar-thumb {
+  background: #404040;
+  border: 1px solid #262626;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #525252;
+}
+
+/* ---- Typography ---- */
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: #ffffff;
+}
+
+h1 { font-size: 3.5rem; }
+h2 { font-size: 2rem; }
+h3 { font-size: 1.25rem; }
+
+p {
+  color: #a3a3a3;
+  line-height: 1.7;
+}
+
+a {
+  color: #ffffff;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+  transition: opacity 0.1s;
+}
+a:hover {
+  opacity: 0.7;
+}
+
+code {
+  font-family: var(--font-mono);
+  background: #171717;
+  border: 1px solid #262626;
+  padding: 2px 6px;
+  font-size: 0.875rem;
+}
+
+pre {
+  background: #0a0a0a;
+  border: 1px solid #262626;
+  padding: 1rem;
+  overflow-x: auto;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+pre code {
+  background: none;
+  border: none;
+  padding: 0;
+}
+
+/* ---- Buttons ---- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.875rem 2rem;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  border: 2px solid;
+  cursor: pointer;
+  transition: all 0.1s;
+  text-decoration: none;
+}
+
+.btn-primary {
+  background: #ffffff;
+  color: #000000;
+  border-color: #ffffff;
+}
+.btn-primary:hover {
+  background: #000000;
+  color: #ffffff;
+}
+
+.btn-secondary {
+  background: transparent;
+  color: #ffffff;
+  border-color: #404040;
+}
+.btn-secondary:hover {
+  border-color: #ffffff;
+}
+
+.btn-sm {
+  padding: 0.5rem 1rem;
+  font-size: 0.75rem;
+}
+
+.btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+/* ---- Inputs ---- */
+.input {
+  width: 100%;
+  padding: 1rem 1.25rem;
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  background: #0a0a0a;
+  color: #ffffff;
+  border: 2px solid #262626;
+  outline: none;
+  transition: border-color 0.1s;
+}
+.input:focus {
+  border-color: #ffffff;
+}
+.input::placeholder {
+  color: #525252;
+}
+
+/* ---- Cards ---- */
+.card {
+  border: 1px solid #262626;
+  padding: 1.5rem;
+  background: #0a0a0a;
+}
+
+/* ---- Divider ---- */
+.divider {
+  border: none;
+  border-top: 1px solid #262626;
+  margin: 2rem 0;
+}
+
+/* ---- Container ---- */
+.container {
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+}
+
+/* ---- Markdown Rendered Content ---- */
+.markdown-content h1 {
+  font-size: 2rem;
+  margin: 2rem 0 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid #262626;
+}
+.markdown-content h2 {
+  font-size: 1.5rem;
+  margin: 2rem 0 0.75rem;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid #1a1a1a;
+}
+.markdown-content h3 {
+  font-size: 1.125rem;
+  margin: 1.5rem 0 0.5rem;
+}
+.markdown-content p {
+  margin: 0.75rem 0;
+}
+.markdown-content ul, .markdown-content ol {
+  margin: 0.75rem 0;
+  padding-left: 1.5rem;
+}
+.markdown-content li {
+  margin: 0.25rem 0;
+  color: #a3a3a3;
+}
+.markdown-content blockquote {
+  border-left: 3px solid #404040;
+  padding-left: 1rem;
+  margin: 1rem 0;
+  color: #737373;
+  font-style: italic;
+}
+.markdown-content strong {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+/* ---- Loading pulse ---- */
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+.loading-pulse {
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+/* ---- Cursor blink ---- */
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+.cursor-blink::after {
+  content: "▋";
+  animation: blink 1s step-end infinite;
+  color: #ffffff;
+  margin-left: 2px;
 }

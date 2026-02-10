@@ -1,65 +1,234 @@
-import Image from "next/image";
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import DepthSelector from "@/components/DepthSelector";
 
 export default function Home() {
+  const [url, setUrl] = useState("");
+  const [depth, setDepth] = useState("developer");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const router = useRouter();
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!url.trim()) {
+      setError("Paste a GitHub URL first.");
+      return;
+    }
+    if (!/github\.com\/[^\/]+\/[^\/]+/.test(url) && !/^[^\/]+\/[^\/]+$/.test(url)) {
+      setError("That doesn't look like a GitHub URL.");
+      return;
+    }
+
+    setError("");
+    setLoading(true);
+
+    const params = new URLSearchParams({ url: url.trim(), depth });
+    router.push(`/explain?${params.toString()}`);
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <main
+      style={{
+        minHeight: "calc(100vh - 120px)",
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "center",
+        alignItems: "center",
+        padding: "4rem 1.5rem",
+      }}
+    >
+      {/* Hero */}
+      <div
+        style={{
+          maxWidth: "700px",
+          width: "100%",
+          textAlign: "center",
+          marginBottom: "3rem",
+        }}
+      >
+        <p
+          style={{
+            fontSize: "0.75rem",
+            color: "#525252",
+            letterSpacing: "0.2em",
+            textTransform: "uppercase",
+            marginBottom: "1.5rem",
+            fontWeight: 700,
+          }}
+        >
+          DEVELOPER TOOL
+        </p>
+
+        <h1
+          style={{
+            fontSize: "clamp(2rem, 6vw, 3.5rem)",
+            lineHeight: 1.05,
+            fontWeight: 800,
+            marginBottom: "1.5rem",
+            letterSpacing: "-0.03em",
+          }}
+        >
+          EXPLAIN THIS REPO
+          <br />
+          <span style={{ color: "#525252" }}>LIKE I&apos;M NOT STUPID</span>
+        </h1>
+
+        <p
+          style={{
+            fontSize: "1rem",
+            color: "#737373",
+            maxWidth: "500px",
+            margin: "0 auto",
+            lineHeight: 1.6,
+          }}
+        >
+          Paste a GitHub URL. Get a brutally honest explanation.
+          <br />
+          What it does. Where to start. What not to touch.
+        </p>
+      </div>
+
+      {/* Input Form */}
+      <form
+        onSubmit={handleSubmit}
+        style={{
+          maxWidth: "600px",
+          width: "100%",
+        }}
+      >
+        <div style={{ marginBottom: "1rem" }}>
+          <label
+            style={{
+              display: "block",
+              fontSize: "0.75rem",
+              color: "#525252",
+              letterSpacing: "0.1em",
+              marginBottom: "0.5rem",
+              fontWeight: 700,
+            }}
+          >
+            GITHUB REPOSITORY URL
+          </label>
+          <input
+            type="text"
+            className="input"
+            placeholder="https://github.com/owner/repo"
+            value={url}
+            onChange={(e) => {
+              setUrl(e.target.value);
+              setError("");
+            }}
+            autoFocus
+          />
+        </div>
+
+        <div style={{ marginBottom: "1.5rem" }}>
+          <label
+            style={{
+              display: "block",
+              fontSize: "0.75rem",
+              color: "#525252",
+              letterSpacing: "0.1em",
+              marginBottom: "0.5rem",
+              fontWeight: 700,
+            }}
+          >
+            EXPLANATION DEPTH
+          </label>
+          <DepthSelector value={depth} onChange={setDepth} />
+        </div>
+
+        {error && (
+          <p
+            style={{
+              color: "#ef4444",
+              fontSize: "0.8125rem",
+              marginBottom: "1rem",
+              fontWeight: 700,
+            }}
+          >
+            → {error}
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+        )}
+
+        <button
+          type="submit"
+          className="btn btn-primary"
+          disabled={loading}
+          style={{ width: "100%" }}
+        >
+          {loading ? "LOADING..." : "EXPLAIN THIS REPO →"}
+        </button>
+      </form>
+
+      {/* Social proof / pitch */}
+      <div
+        style={{
+          marginTop: "4rem",
+          textAlign: "center",
+          maxWidth: "500px",
+        }}
+      >
+        <hr className="divider" />
+        <p
+          style={{
+            fontSize: "0.8125rem",
+            color: "#404040",
+            lineHeight: 1.8,
+          }}
+        >
+          &quot;Bro this repo is huge, I don&apos;t know where to start&quot;
+          <br />
+          <span style={{ color: "#737373", fontWeight: 700 }}>
+            — Every developer, at least once a week
+          </span>
+        </p>
+      </div>
+
+      {/* Features grid */}
+      <div
+        style={{
+          marginTop: "4rem",
+          maxWidth: "600px",
+          width: "100%",
+          display: "grid",
+          gridTemplateColumns: "1fr 1fr",
+          gap: "1px",
+          background: "#262626",
+          border: "1px solid #262626",
+        }}
+      >
+        {[
+          { title: "NO LOGIN", desc: "Preview is free. No sign-up wall." },
+          { title: "NO FLUFF", desc: "Every word earns its place." },
+          { title: "FAST", desc: "Streaming output. No loading spinners." },
+          { title: "HONEST", desc: "If the code is messy, we'll say that." },
+        ].map((f) => (
+          <div
+            key={f.title}
+            style={{
+              padding: "1.5rem",
+              background: "#000",
+            }}
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+            <h3
+              style={{
+                fontSize: "0.75rem",
+                letterSpacing: "0.1em",
+                marginBottom: "0.5rem",
+              }}
+            >
+              {f.title}
+            </h3>
+            <p style={{ fontSize: "0.8125rem", color: "#525252" }}>
+              {f.desc}
+            </p>
+          </div>
+        ))}
+      </div>
+    </main>
   );
 }
