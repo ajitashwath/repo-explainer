@@ -112,8 +112,8 @@ repoRoutes.post('/explain', async (req: Request, res: Response) => {
             }
         }
 
-        if (!process.env.OPENROUTER_API_KEY || process.env.OPENROUTER_API_KEY === 'your-openrouter-api-key') {
-            return res.status(500).json({ error: 'OPENROUTER_API_KEY not configured. Set it in server/.env' });
+        if (!process.env.OPENAI_API_KEY) {
+            return res.status(500).json({ error: 'OPENAI_API_KEY not configured. Set it in server/.env' });
         }
 
         console.log(`[EXPLAIN] Generating explanation for ${owner}/${repo} @ ${depth}`);
@@ -206,8 +206,8 @@ repoRoutes.post('/change-impact', async (req: Request, res: Response) => {
             return res.status(400).json({ error: 'Invalid GitHub URL' });
         }
 
-        if (!process.env.OPENROUTER_API_KEY || process.env.OPENROUTER_API_KEY === 'your-openrouter-api-key') {
-            return res.status(500).json({ error: 'OPENROUTER_API_KEY not configured.' });
+        if (!process.env.OPENAI_API_KEY) {
+            return res.status(500).json({ error: 'OPENAI_API_KEY not configured.' });
         }
 
         const { owner, repo } = parsed;

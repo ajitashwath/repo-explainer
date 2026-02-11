@@ -1,8 +1,3 @@
--- ============================================
--- Repo Explainer — Supabase Schema
--- Run this in your Supabase SQL Editor
--- ============================================
-
 -- Repos table: stores parsed repo metadata
 CREATE TABLE IF NOT EXISTS repos (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,

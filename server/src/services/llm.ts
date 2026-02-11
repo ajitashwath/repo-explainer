@@ -1,15 +1,14 @@
 /**
- * LLM service — section-by-section repo explanation via OpenRouter
+ * LLM service — section-by-section repo explanation via OpenAI
  */
 
 import OpenAI from 'openai';
 
 const openai = new OpenAI({
-    baseURL: 'https://openrouter.ai/api/v1',
-    apiKey: process.env.OPENROUTER_API_KEY || '',
+    apiKey: process.env.OPENAI_API_KEY || '',
 });
 
-const MODEL = 'google/gemini-2.0-flash-001';
+const MODEL = 'gpt-4o';
 
 // System prompt base
 const SYSTEM_PROMPT = `You are a brutally honest senior developer explaining a codebase to someone new. 

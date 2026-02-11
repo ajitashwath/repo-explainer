@@ -1,25 +1,10 @@
 /**
- * Supabase client and DB helpers
+ * Local File-based Database Service
+ * Replaces Supabase/Postgres with a simple JSON file.
+ * NOTE: File is named 'supabase.ts' to avoid refactoring imports in other files.
  */
 
-import { createClient, SupabaseClient } from '@supabase/supabase-js';
-
-let supabase: SupabaseClient | null = null;
-
-function getClient(): SupabaseClient | null {
-    if (supabase) return supabase;
-
-    const url = process.env.SUPABASE_URL;
-    const key = process.env.SUPABASE_SERVICE_KEY;
-
-    if (!url || !key || url === 'https://your-project.supabase.co') {
-        console.warn('[WARN] Supabase not configured — running without database caching');
-        return null;
-    }
-
-    supabase = createClient(url, key);
-    return supabase;
-}
+import { db } from '../utils/local-db';
 
 // ----- Repos -----
 
@@ -37,20 +22,9 @@ export interface RepoRecord {
  * Find existing cached repo
  */
 export async function findRepo(owner: string, name: string): Promise<RepoRecord | null> {
-    const client = getClient();
-    if (!client) return null;
-
-    const { data, error } = await client
-        .from('repos')
-        .select('*')
-        .eq('owner', owner)
-        .eq('name', name)
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .single();
-
-    if (error || !data) return null;
-    return data as RepoRecord;
+    console.log(`[LOCAL DB] Finding repo: ${owner}/${name}`);
+    const repo = db.repos.find(owner, name);
+    return repo as RepoRecord | null;
 }
 
 /**
@@ -63,20 +37,15 @@ export async function saveRepo(
     parsedTree: any,
     repoInfo: any
 ): Promise<string | null> {
-    const client = getClient();
-    if (!client) return null;
-
-    const { data, error } = await client
-        .from('repos')
-        .insert({ github_url: githubUrl, owner, name, parsed_tree: parsedTree, repo_info: repoInfo })
-        .select('id')
-        .single();
-
-    if (error) {
-        console.error('[DB] Failed to save repo:', error.message);
-        return null;
-    }
-    return data.id;
+    console.log(`[LOCAL DB] Saving repo: ${owner}/${name}`);
+    const repo = db.repos.create({
+        github_url: githubUrl,
+        owner,
+        name,
+        parsed_tree: parsedTree,
+        repo_info: repoInfo
+    });
+    return repo.id;
 }
 
 // ----- Explanations -----
@@ -93,38 +62,20 @@ export interface ExplanationRecord {
  * Find cached explanation
  */
 export async function findExplanation(repoId: string, depth: string): Promise<ExplanationRecord | null> {
-    const client = getClient();
-    if (!client) return null;
-
-    const { data, error } = await client
-        .from('explanations')
-        .select('*')
-        .eq('repo_id', repoId)
-        .eq('depth', depth)
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .single();
-
-    if (error || !data) return null;
-    return data as ExplanationRecord;
+    console.log(`[LOCAL DB] Finding explanation for repo ${repoId} @ ${depth}`);
+    const explanation = db.explanations.find(repoId, depth);
+    return explanation as ExplanationRecord | null;
 }
 
 /**
  * Save explanation
  */
 export async function saveExplanation(repoId: string, depth: string, content: string): Promise<string | null> {
-    const client = getClient();
-    if (!client) return null;
-
-    const { data, error } = await client
-        .from('explanations')
-        .insert({ repo_id: repoId, depth, content })
-        .select('id')
-        .single();
-
-    if (error) {
-        console.error('[DB] Failed to save explanation:', error.message);
-        return null;
-    }
-    return data.id;
+    console.log(`[LOCAL DB] Saving explanation for repo ${repoId} @ ${depth}`);
+    const explanation = db.explanations.create({
+        repo_id: repoId,
+        depth,
+        content
+    });
+    return explanation.id;
 }
