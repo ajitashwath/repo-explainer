@@ -64,28 +64,36 @@ export default function Home() {
 
         <h1
           style={{
-            fontSize: "clamp(2rem, 6vw, 3.5rem)",
-            lineHeight: 1.05,
+            fontSize: "clamp(3.5rem, 12vw, 7rem)",
+            lineHeight: 0.9,
             fontWeight: 800,
-            marginBottom: "1.5rem",
-            letterSpacing: "-0.03em",
+            marginBottom: "2rem",
+            letterSpacing: "-0.04em",
+            textTransform: "uppercase",
           }}
         >
           EXPLAIN THIS REPO
           <br />
-          <span style={{ color: "#525252" }}>LIKE I&apos;M NOT STUPID</span>
+          <span style={{
+            color: "transparent",
+            WebkitTextStroke: "2px #525252",
+            display: "block",
+            marginTop: "0.5rem"
+          }}>
+            LIKE I&apos;M NOT STUPID
+          </span>
         </h1>
 
         <p
           style={{
-            fontSize: "1rem",
-            color: "#737373",
-            maxWidth: "500px",
+            fontSize: "1.25rem",
+            color: "#a3a3a3",
+            maxWidth: "600px",
             margin: "0 auto",
-            lineHeight: 1.6,
+            lineHeight: 1.5,
           }}
         >
-          Paste a GitHub URL. Get a brutally honest explanation.
+          Paste a Git URL. Get a brutally honest explanation.
           <br />
           What it does. Where to start. What not to touch.
         </p>
@@ -95,7 +103,7 @@ export default function Home() {
       <form
         onSubmit={handleSubmit}
         style={{
-          maxWidth: "600px",
+          maxWidth: "700px",
           width: "100%",
         }}
       >
@@ -103,14 +111,14 @@ export default function Home() {
           <label
             style={{
               display: "block",
-              fontSize: "0.75rem",
-              color: "#525252",
+              fontSize: "0.875rem",
+              color: "#fff",
               letterSpacing: "0.1em",
-              marginBottom: "0.5rem",
+              marginBottom: "0.75rem",
               fontWeight: 700,
             }}
           >
-            GITHUB REPOSITORY URL
+            REPOSITORY URL
           </label>
           <input
             type="text"

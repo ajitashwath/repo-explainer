@@ -1,4 +1,241 @@
 {
-  "repos": [],
-  "explanations": []
+  "repos": [
+    {
+      "github_url": "https://github.com/ajitashwath/behaviour-simulation",
+      "owner": "ajitashwath",
+      "name": "behaviour-simulation",
+      "parsed_tree": {
+        "files": [
+          {
+            "path": "README.md",
+            "type": "file",
+            "size": 8581,
+            "priority": 0
+          },
+          {
+            "path": "common/pom.xml",
+            "type": "file",
+            "size": 1973,
+            "priority": 0
+          },
+          {
+            "path": "control-plane/pom.xml",
+            "type": "file",
+            "size": 5145,
+            "priority": 0
+          },
+          {
+            "path": "docker/docker-compose.yml",
+            "type": "file",
+            "size": 1671,
+            "priority": 0
+          },
+          {
+            "path": "pom.xml",
+            "type": "file",
+            "size": 5856,
+            "priority": 0
+          },
+          {
+            "path": "simulation-engine/pom.xml",
+            "type": "file",
+            "size": 4110,
+            "priority": 0
+          },
+          {
+            "path": ".gitignore",
+            "type": "file",
+            "size": 361,
+            "priority": 7
+          },
+          {
+            "path": ".mvn",
+            "type": "dir",
+            "priority": 7
+          },
+          {
+            "path": ".mvn/wrapper",
+            "type": "dir",
+            "priority": 7
+          },
+          {
+            "path": ".mvn/wrapper/maven-wrapper.properties",
+            "type": "file",
+            "size": 233,
+            "priority": 7
+          },
+          {
+            "path": "common",
+            "type": "dir",
+            "priority": 7
+          },
+          {
+            "path": "common/src",
+            "type": "dir",
+            "priority": 7
+          },
+          {
+            "path": "common/src/main",
+            "type": "dir",
+            "priority": 7
+          },
+          {
+            "path": "common/src/main/java",
+            "type": "dir",
+            "priority": 7
+          },
+          {
+            "path": "common/src/main/java/com",
+            "type": "dir",
+            "priority": 7
+          },
+          {
+            "path": "compile-full.txt",
+            "type": "file",
+            "size": 4059,
+            "priority": 7
+          },
+          {
+            "path": "compile-output.txt",
+            "type": "file",
+            "size": 2271,
+            "priority": 7
+          },
+          {
+            "path": "control-plane",
+            "type": "dir",
+            "priority": 7
+          },
+          {
+            "path": "control-plane/src",
+            "type": "dir",
+            "priority": 7
+          },
+          {
+            "path": "control-plane/src/main",
+            "type": "dir",
+            "priority": 7
+          },
+          {
+            "path": "control-plane/src/main/java",
+            "type": "dir",
+            "priority": 7
+          },
+          {
+            "path": "control-plane/src/main/java/com",
+            "type": "dir",
+            "priority": 7
+          },
+          {
+            "path": "control-plane/src/main/resources",
+            "type": "dir",
+            "priority": 7
+          },
+          {
+            "path": "control-plane/src/main/resources/application.yml",
+            "type": "file",
+            "size": 2079,
+            "priority": 7
+          },
+          {
+            "path": "docker",
+            "type": "dir",
+            "priority": 7
+          },
+          {
+            "path": "docker/Dockerfile.control-plane",
+            "type": "file",
+            "size": 834,
+            "priority": 7
+          },
+          {
+            "path": "docker/Dockerfile.spark",
+            "type": "file",
+            "size": 362,
+            "priority": 7
+          },
+          {
+            "path": "hadoop",
+            "type": "dir",
+            "priority": 7
+          },
+          {
+            "path": "hits.txt",
+            "type": "file",
+            "size": 1954,
+            "priority": 7
+          },
+          {
+            "path": "mvnw",
+            "type": "file",
+            "size": 1032,
+            "priority": 7
+          },
+          {
+            "path": "mvnw.cmd",
+            "type": "file",
+            "size": 840,
+            "priority": 7
+          },
+          {
+            "path": "simulation-engine",
+            "type": "dir",
+            "priority": 7
+          },
+          {
+            "path": "simulation-engine/dependency-reduced-pom.xml",
+            "type": "file",
+            "size": 3062,
+            "priority": 7
+          },
+          {
+            "path": "simulation-engine/src",
+            "type": "dir",
+            "priority": 7
+          },
+          {
+            "path": "simulation-engine/src/main",
+            "type": "dir",
+            "priority": 7
+          },
+          {
+            "path": "simulation-engine/src/main/java",
+            "type": "dir",
+            "priority": 7
+          },
+          {
+            "path": "simulation-engine/src/main/java/com",
+            "type": "dir",
+            "priority": 7
+          },
+          {
+            "path": "spring-output.txt",
+            "type": "file",
+            "size": 22394,
+            "priority": 7
+          }
+        ],
+        "treeString": "⭐ README.md\n📁 common/\n  ⭐ pom.xml\n📁 control-plane/\n  ⭐ pom.xml\n📁 docker/\n  ⭐ docker-compose.yml\n⭐ pom.xml\n📁 simulation-engine/\n  ⭐ pom.xml\n   .gitignore\n   .mvn\n📁 .mvn/\n     wrapper\n  📁 wrapper/\n       maven-wrapper.properties\n   common\n     src\n  📁 src/\n       main\n    📁 main/\n         java\n      📁 java/\n           com\n   compile-full.txt\n   compile-output.txt\n   control-plane\n     src\n  📁 src/\n       main\n    📁 main/\n         java\n      📁 java/\n           com\n         resources\n      📁 resources/\n           application.yml\n   docker\n     Dockerfile.control-plane\n     Dockerfile.spark\n   hadoop\n   hits.txt\n   mvnw\n   mvnw.cmd\n   simulation-engine\n     dependency-reduced-pom.xml\n     src\n  📁 src/\n       main\n    📁 main/\n         java\n      📁 java/\n           com\n   spring-output.txt"
+      },
+      "repo_info": {
+        "full_name": "ajitashwath/behaviour-simulation",
+        "description": "A simulation platform that models how emotions, attention, and content spread across synthetic populations.",
+        "language": "Java",
+        "default_branch": "main",
+        "stargazers_count": 0,
+        "topics": []
+      },
+      "id": "22cf0f85-e036-4b8c-948d-08efaecfdb3e",
+      "created_at": "2026-02-12T07:12:52.771Z"
+    }
+  ],
+  "explanations": [
+    {
+      "repo_id": "22cf0f85-e036-4b8c-948d-08efaecfdb3e",
+      "depth": "developer",
+      "content": "# ajitashwath/behaviour-simulation\n\n> A simulation platform that models how emotions, attention, and content spread across synthetic populations.\n\n**Language:** Java · **Stars:** 0 · **Depth:** developer\n\n---\n\n## What Problem This Repo Solves\n\n*Error: 403 Project `proj_iREwcEWSDwDLDMDibATn6Zut` does not have access to model `gpt-4o`*\n\n## Who This Is For\n\n*Error: 403 Project `proj_iREwcEWSDwDLDMDibATn6Zut` does not have access to model `gpt-4o`*\n\n## High-Level Architecture\n\n*Error: 403 Project `proj_iREwcEWSDwDLDMDibATn6Zut` does not have access to model `gpt-4o`*\n\n## Folder-by-Folder Breakdown\n\n*Error: 403 Project `proj_iREwcEWSDwDLDMDibATn6Zut` does not have access to model `gpt-4o`*\n\n## Application Entry Point\n\n*Error: 403 Project `proj_iREwcEWSDwDLDMDibATn6Zut` does not have access to model `gpt-4o`*\n\n## Files You Must Read First\n\n*Error: 403 Project `proj_iREwcEWSDwDLDMDibATn6Zut` does not have access to model `gpt-4o`*\n\n## Files You Should NOT Touch Casually\n\n*Error: 403 Project `proj_iREwcEWSDwDLDMDibATn6Zut` does not have access to model `gpt-4o`*\n\n## How Data Flows\n\n*Error: 403 Project `proj_iREwcEWSDwDLDMDibATn6Zut` does not have access to model `gpt-4o`*\n\n## Where Bugs Usually Hide\n\n*Error: 403 Project `proj_iREwcEWSDwDLDMDibATn6Zut` does not have access to model `gpt-4o`*\n\n",
+      "id": "2ee2975b-89db-4ce7-aebb-7a2bfae48b4b",
+      "created_at": "2026-02-12T07:12:52.772Z"
+    }
+  ]
 }

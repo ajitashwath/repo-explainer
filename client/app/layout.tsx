@@ -66,15 +66,8 @@ export default function RootLayout({
             >
               PRICING
             </a>
-            <a
-              href="https://github.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{ color: "#737373", textDecoration: "none" }}
-            >
-              GITHUB
-            </a>
           </div>
+
         </nav>
 
         {children}
@@ -93,6 +86,6 @@ export default function RootLayout({
           BUILT FOR DEVS WHO DON'T HAVE TIME FOR BS — {new Date().getFullYear()}
         </footer>
       </body>
-    </html>
+    </html >
   );
 }

@@ -8,7 +8,7 @@ const openai = new OpenAI({
     apiKey: process.env.OPENAI_API_KEY || '',
 });
 
-const MODEL = 'gpt-4o';
+const MODEL = process.env.OPENAI_MODEL || 'gpt-4o';
 
 // System prompt base
 const SYSTEM_PROMPT = `You are a brutally honest senior developer explaining a codebase to someone new. 

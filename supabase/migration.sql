@@ -23,10 +23,7 @@ CREATE TABLE IF NOT EXISTS explanations (
 
 CREATE INDEX IF NOT EXISTS idx_explanations_repo_depth ON explanations(repo_id, depth);
 
--- ============================================
 -- Row Level Security
--- ============================================
-
 ALTER TABLE repos ENABLE ROW LEVEL SECURITY;
 ALTER TABLE explanations ENABLE ROW LEVEL SECURITY;
 
