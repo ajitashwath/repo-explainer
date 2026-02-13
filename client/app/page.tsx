@@ -64,7 +64,7 @@ export default function Home() {
 
         <h1
           style={{
-            fontSize: "clamp(3.5rem, 12vw, 7rem)",
+            fontSize: "clamp(2.5rem, 8vw, 5rem)",
             lineHeight: 0.9,
             fontWeight: 800,
             marginBottom: "2rem",

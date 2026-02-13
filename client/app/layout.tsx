@@ -9,7 +9,7 @@ const jetbrains = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Repo Explainer — Explain This Repo Like I'm Not Stupid",
+  title: "Explain This Repo Like I'm Not Stupid",
   description:
     "Paste a GitHub repo URL. Get a brutally honest explanation of what it does, where to start, and what not to touch. Like a senior dev onboarding you in 10 minutes.",
   keywords: [
