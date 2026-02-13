@@ -21,7 +21,10 @@ Rules:
 - If something is clever, explain why
 - Format output as clean Markdown
 - Use code blocks for file names and paths
-- Keep explanations scannable with headers and bullet points`;
+- Keep explanations scannable with headers and bullet points
+- NEVER output the section title (e.g. "## What Problem...") as the first line. Start directly with the content.
+- Use '###' for internal sub-headers. NEVER use '##' as it breaks the layout.
+- Be concise. Less is more.`;
 
 // Depth-specific instructions
 const DEPTH_PROMPTS: Record<string, string> = {
@@ -73,47 +76,61 @@ ${fileContentsStr}
         {
             id: 'problem',
             title: '## What Problem This Repo Solves',
-            prompt: `${repoSummary}\n\nBased on the above, explain what problem this repository solves. Be specific. What does this thing actually DO? Who would use it and why? Keep it to 3-5 sentences max.`,
+            prompt: `${repoSummary}\n\nBased on the above, explain what problem this repository solves. Be specific. What does this thing actually DO? Who would use it and why? Keep it to 3 sentences max. Direct and to the point.`,
         },
         {
             id: 'audience',
             title: '## Who This Is For',
-            prompt: `${repoSummary}\n\nWho is the target audience for this project? Be specific — is it a library for other devs, a tool for end users, a framework, a service? 2-3 sentences.`,
+            prompt: `${repoSummary}\n\nWho is the target audience? library for devs? tool for end users? 2 sentences max.`,
         },
         {
             id: 'architecture',
             title: '## High-Level Architecture',
-            prompt: `${repoSummary}\n\nDescribe the high-level architecture of this project. What are the major components? How do they talk to each other? What patterns are used (MVC, microservices, monolith, etc)? Use a bullet list, keep it scannable.`,
+            prompt: `${repoSummary}\n\nDescribe the high-level architecture. Major components? Communication patterns? standard MVC? Microservices? Bullet list.`,
         },
         {
             id: 'folders',
             title: '## Folder-by-Folder Breakdown',
-            prompt: `${repoSummary}\n\nExplain what each important folder does, in order of importance. Skip trivial folders. For each, explain the folder name and what lives inside it. Use this format:\n\n### \`folder_name/\`\nWhat this folder does and what files matter inside it.\n\nBe concise — 2-3 lines per folder max.`,
+            prompt: `${repoSummary}\n\nExplain the *critical* folders only. Skip trivial ones.
+For each important folder, use this format:
+
+### \`folder/path\`
+One sentence explaining what lives here.
+
+Limit to the top 5 folders.`,
         },
         {
             id: 'entry_point',
             title: '## Application Entry Point',
-            prompt: `${repoSummary}\n\nIdentify the main entry point(s) of this application. Where does execution start? What file should someone look at first to understand how the app boots up? Explain the startup flow briefly.`,
+            prompt: `${repoSummary}\n\nIdentify the main entry point(s). Where does execution start? Briefly explain the startup flow.`,
         },
         {
             id: 'must_read',
             title: '## Files You Must Read First',
-            prompt: `${repoSummary}\n\nList the 5-10 most important files in this repo that someone should read to understand the codebase. For each file, give a one-line explanation of why it matters. Format as a numbered list.`,
+            prompt: `${repoSummary}\n\nList the 3-5 most important files.
+Format as a numbered list:
+1. **\`path/to/file\`**: One sentence on why it's critical.`,
         },
         {
             id: 'dont_touch',
             title: '## Files You Should NOT Touch Casually',
-            prompt: `${repoSummary}\n\nList files or areas in this repo that are fragile, complex, or have many dependents. These are files where changes could break things. For each, explain WHY it's risky. Format as a bullet list with risk context.`,
-        },
-        {
-            id: 'data_flow',
-            title: '## How Data Flows',
-            prompt: `${repoSummary}\n\nDescribe how data flows through this application. Where does data come in? How is it processed? Where does it end up? Trace a typical request/operation from start to finish. Keep it to one readable paragraph or a numbered flow.`,
+            prompt: `${repoSummary}\n\nList files that are fragile or core infrastructure.
+Format as a bullet list:
+- **\`path/to/file\`**: Why it's risky (e.g. "Complex regex magic").`,
         },
         {
             id: 'bug_hotspots',
             title: '## Where Bugs Usually Hide',
-            prompt: `${repoSummary}\n\nBased on the code structure and patterns, identify areas where bugs are most likely to occur. This could be complex logic, areas with lots of dependencies, or code that looks fragile. Be specific about file paths and patterns. 3-5 bullet points.`,
+            prompt: `${repoSummary}\n\nIdentify areas where bugs are most likely to occur. Complex logic? Fragile dependencies? 3-5 bullet points.`,
+        },
+        {
+            id: 'open_source',
+            title: '## Potential Open Sourcing Options',
+            prompt: `${repoSummary}\n\nAnalyze this repo's potential for open-source contribution/monetization.
+Provide:
+1. **Commercial Potential**: Can this be wrapped as a SaaS? (Yes/No + 1 sentence why).
+2. **Contribution Areas**: Where could community devs easily contribute? (e.g. "Adding new adapters", "UI Themes").
+3. **License Check**: Based on the files, is there a license? If not, recommend one.`,
         },
     ];
 }

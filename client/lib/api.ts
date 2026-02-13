@@ -2,7 +2,7 @@
  * API client for the Repo Explainer backend
  */
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://repo-explainer-srv.vercel.app";
 
 export interface RepoInfo {
     full_name: string;

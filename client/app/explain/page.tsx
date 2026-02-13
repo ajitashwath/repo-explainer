@@ -55,18 +55,9 @@ function ExplainContent() {
         setImpactResult("");
 
         try {
-            const API_BASE =
-                process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
-            const res = await fetch(`${API_BASE}/api/change-impact`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ url, filePath: impactPath }),
-            });
-            if (!res.ok) {
-                const err = await res.json().catch(() => ({ error: "Failed" }));
-                throw new Error(err.error);
-            }
-            const data = await res.json();
+            // Use the shared helper function, which handles API_BASE internally
+            const { getChangeImpact } = await import("@/lib/api");
+            const data = await getChangeImpact(url, impactPath);
             setImpactResult(data.impact);
         } catch (err: any) {
             setImpactResult(`Error: ${err.message}`);

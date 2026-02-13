@@ -1,5 +1,10 @@
 "use client";
 
+import React from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import rehypeHighlight from "rehype-highlight";
+import "highlight.js/styles/github-dark.css";
 import CollapsibleSection from "./CollapsibleSection";
 import CopyButton from "./CopyButton";
 
@@ -61,36 +66,6 @@ function parseSections(
     return sections;
 }
 
-/**
- * Render markdown-like text to HTML (simplified renderer)
- */
-function renderMarkdownToHtml(text: string): string {
-    let html = text
-        // Code blocks
-        .replace(/```(\w*)\n([\s\S]*?)\n```/g, '<pre><code>$2</code></pre>')
-        // Inline code
-        .replace(/`([^`]+)`/g, '<code>$1</code>')
-        // Bold
-        .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-        // Italic
-        .replace(/\*([^*]+)\*/g, '<em>$1</em>')
-        // H3
-        .replace(/^### (.+)$/gm, '<h3>$1</h3>')
-        // Bullet lists
-        .replace(/^- (.+)$/gm, '<li>$1</li>')
-        // Numbered lists
-        .replace(/^\d+\. (.+)$/gm, '<li>$1</li>')
-        // Wrap consecutive <li> in <ul>
-        .replace(/((?:<li>.*<\/li>\n?)+)/g, '<ul>$1</ul>')
-        // Paragraphs (lines that aren't already HTML)
-        .replace(/^(?!<[a-z])((?!^\s*$).+)$/gm, '<p>$1</p>')
-        // Fix double-wrapped
-        .replace(/<p><h3>/g, '<h3>')
-        .replace(/<\/h3><\/p>/g, '</h3>');
-
-    return html;
-}
-
 export default function MarkdownRenderer({
     content,
     isStreaming = false,
@@ -102,13 +77,14 @@ export default function MarkdownRenderer({
             {sections.map((section, i) => {
                 if (section.title === "__header__") {
                     return (
-                        <div
-                            key={i}
-                            className="markdown-content"
-                            dangerouslySetInnerHTML={{
-                                __html: renderMarkdownToHtml(section.body),
-                            }}
-                        />
+                        <div key={i} className="markdown-content">
+                            <ReactMarkdown
+                                remarkPlugins={[remarkGfm]}
+                                rehypePlugins={[rehypeHighlight]}
+                            >
+                                {section.body}
+                            </ReactMarkdown>
+                        </div>
                     );
                 }
 
@@ -127,16 +103,22 @@ export default function MarkdownRenderer({
                                     position: "absolute",
                                     top: 0,
                                     right: 0,
+                                    zIndex: 10,
                                 }}
                             >
                                 <CopyButton text={`## ${section.title}\n\n${section.body}`} />
                             </div>
                             <div
-                                className={`markdown-content ${isStreaming && isLast ? "cursor-blink" : ""}`}
-                                dangerouslySetInnerHTML={{
-                                    __html: renderMarkdownToHtml(section.body),
-                                }}
-                            />
+                                className={`markdown-content ${isStreaming && isLast ? "cursor-blink" : ""
+                                    }`}
+                            >
+                                <ReactMarkdown
+                                    remarkPlugins={[remarkGfm]}
+                                    rehypePlugins={[rehypeHighlight]}
+                                >
+                                    {section.body}
+                                </ReactMarkdown>
+                            </div>
                         </div>
                     </CollapsibleSection>
                 );
