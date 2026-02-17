@@ -29,3 +29,4 @@ Error: listen EADDRINUSE: address already in use :::3001
     at node:internal/modules/cjs/loader:1708:10
     at require.extensions..jsx.require.extensions..js (C:\Users\AJITAS~1\AppData\Local\Temp\ts-node-dev-hook-3044395747821649.js:114:20)
 [ERROR] 23:12:59 Error: listen EADDRINUSE: address already in use :::3001
+^C^C
