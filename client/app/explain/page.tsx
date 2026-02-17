@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import MarkdownRenderer from "@/components/MarkdownRenderer";
 import CopyButton from "@/components/CopyButton";
 import { explainRepoStream } from "@/lib/api";
+import ChatInterface from "@/components/ChatInterface";
 
 function ExplainContent() {
     const searchParams = useSearchParams();
@@ -16,10 +17,9 @@ function ExplainContent() {
     const [error, setError] = useState("");
     const [started, setStarted] = useState(false);
 
-    // Change Impact state
-    const [impactPath, setImpactPath] = useState("");
-    const [impactResult, setImpactResult] = useState("");
-    const [impactLoading, setImpactLoading] = useState(false);
+    // Derived state for split content
+    const [displayContent, setDisplayContent] = useState("");
+    const [suggestedQuestions, setSuggestedQuestions] = useState<string[]>([]);
 
     const startExplain = useCallback(async () => {
         if (!url || started) return;
@@ -48,23 +48,28 @@ function ExplainContent() {
         startExplain();
     }, [startExplain]);
 
-    const handleChangeImpact = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!impactPath.trim()) return;
-        setImpactLoading(true);
-        setImpactResult("");
+    // Parse content on change
+    useEffect(() => {
+        if (!content) return;
 
-        try {
-            // Use the shared helper function, which handles API_BASE internally
-            const { getChangeImpact } = await import("@/lib/api");
-            const data = await getChangeImpact(url, impactPath);
-            setImpactResult(data.impact);
-        } catch (err: any) {
-            setImpactResult(`Error: ${err.message}`);
-        } finally {
-            setImpactLoading(false);
+        // Split at "## Suggested Questions"
+        const splitMarker = "## Suggested Questions";
+        const parts = content.split(splitMarker);
+
+        // Part 0 is the Overview/Briefing
+        setDisplayContent(parts[0].trim());
+
+        // Part 1 is the Questions list
+        if (parts.length > 1) {
+            const questionsText = parts[1];
+            // Regex to find bullets: "- Question"
+            const matches = questionsText.match(/-\s+(.*)/g);
+            if (matches) {
+                const questions = matches.map(m => m.replace(/-\s+/, "").trim());
+                setSuggestedQuestions(questions.slice(0, 4));
+            }
         }
-    };
+    }, [content]);
 
     const exportMarkdown = () => {
         const blob = new Blob([content], { type: "text/markdown" });
@@ -93,103 +98,41 @@ function ExplainContent() {
     }
 
     return (
-        <main className="container" style={{ padding: "2rem 1.5rem 4rem" }}>
+        <main className="container" style={{ padding: "2rem 1.5rem 4rem", maxWidth: "800px", margin: "0 auto" }}>
             {/* Header */}
             <div
                 style={{
                     display: "flex",
                     justifyContent: "space-between",
-                    alignItems: "flex-start",
+                    alignItems: "center",
                     marginBottom: "2rem",
-                    flexWrap: "wrap",
-                    gap: "1rem",
                 }}
             >
                 <div>
-                    <p
-                        style={{
-                            fontSize: "0.75rem",
-                            color: "#525252",
-                            letterSpacing: "0.1em",
-                            marginBottom: "0.25rem",
-                        }}
+                    <a
+                        href={url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ color: "#fff", textDecoration: "none", fontSize: "1.1rem", fontWeight: 600 }}
                     >
-                        EXPLAINING
-                    </p>
-                    <h1 style={{ fontSize: "1.25rem", wordBreak: "break-all" }}>
-                        <a
-                            href={url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            style={{ color: "#fff" }}
-                        >
-                            {url.replace("https://github.com/", "")}
-                        </a>
-                    </h1>
-                    <p
-                        style={{
-                            fontSize: "0.75rem",
-                            color: "#404040",
-                            marginTop: "0.25rem",
-                        }}
-                    >
-                        DEPTH: {depth.toUpperCase()}
-                    </p>
+                        {url.replace("https://github.com/", "")}
+                    </a>
                 </div>
 
                 <div style={{ display: "flex", gap: "0.5rem" }}>
-                    {content && (
-                        <>
-                            <CopyButton text={content} label="COPY ALL" />
-                            <button
-                                onClick={exportMarkdown}
-                                className="btn btn-secondary btn-sm"
-                                style={{ fontSize: "0.625rem", padding: "0.25rem 0.75rem" }}
-                            >
-                                EXPORT .MD
-                            </button>
-                        </>
-                    )}
                     <a
                         href="/"
                         className="btn btn-secondary btn-sm"
                         style={{
-                            fontSize: "0.625rem",
+                            fontSize: "0.75rem",
                             padding: "0.25rem 0.75rem",
                             textDecoration: "none",
                         }}
                     >
-                        ← NEW REPO
+                        NEW REPO
                     </a>
                 </div>
             </div>
-
-            {/* Status bar */}
-            {isStreaming && (
-                <div
-                    className="loading-pulse"
-                    style={{
-                        padding: "0.75rem 1rem",
-                        border: "1px solid #262626",
-                        marginBottom: "1rem",
-                        fontSize: "0.75rem",
-                        color: "#737373",
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "0.5rem",
-                    }}
-                >
-                    <span
-                        style={{
-                            display: "inline-block",
-                            width: "6px",
-                            height: "6px",
-                            background: "#22c55e",
-                        }}
-                    />
-                    STREAMING EXPLANATION... SECTIONS APPEAR AS THEY&apos;RE GENERATED
-                </div>
-            )}
 
             {/* Error */}
             {error && (
@@ -206,83 +149,27 @@ function ExplainContent() {
                 </div>
             )}
 
-            {/* Loading state before any content */}
+            {/* Briefing Card */}
+            {displayContent && (
+                <div className="card markdown-content" style={{ marginBottom: "0rem", padding: "1.5rem" }}>
+                    <MarkdownRenderer content={displayContent} isStreaming={isStreaming && !suggestedQuestions.length} />
+                </div>
+            )}
+
+            {/* Loading / Streaming State */}
             {!content && !error && isStreaming && (
-                <div
-                    style={{
-                        padding: "3rem",
-                        border: "1px solid #262626",
-                        textAlign: "center",
-                    }}
-                >
-                    <p
-                        className="loading-pulse"
-                        style={{ color: "#525252", fontSize: "0.875rem" }}
-                    >
-                        Fetching repo structure and reading key files...
-                        <br />
-                        This takes 15-60 seconds depending on repo size.
+                <div style={{ textAlign: "center", padding: "4rem" }}>
+                    <p className="loading-pulse" style={{ color: "#737373" }}>
+                        Analyzing repo structure...
                     </p>
                 </div>
             )}
 
-            {/* Explanation content */}
-            {content && (
-                <MarkdownRenderer content={content} isStreaming={isStreaming} />
-            )}
-
-            {/* Change Impact section */}
-            {content && !isStreaming && (
-                <div style={{ marginTop: "3rem" }}>
-                    <hr className="divider" />
-                    <h2
-                        style={{
-                            fontSize: "1.25rem",
-                            marginBottom: "0.5rem",
-                        }}
-                    >
-                        CHANGE IMPACT ANALYSIS
-                    </h2>
-                    <p
-                        style={{
-                            fontSize: "0.8125rem",
-                            color: "#525252",
-                            marginBottom: "1rem",
-                        }}
-                    >
-                        Enter a file path to see what breaks if you change it.
-                    </p>
-
-                    <form
-                        onSubmit={handleChangeImpact}
-                        style={{ display: "flex", gap: "0.5rem", marginBottom: "1rem" }}
-                    >
-                        <input
-                            type="text"
-                            className="input"
-                            placeholder="e.g. src/auth/middleware.ts"
-                            value={impactPath}
-                            onChange={(e) => setImpactPath(e.target.value)}
-                            style={{ flex: 1 }}
-                        />
-                        <button
-                            type="submit"
-                            className="btn btn-primary"
-                            disabled={impactLoading}
-                            style={{ whiteSpace: "nowrap" }}
-                        >
-                            {impactLoading ? "ANALYZING..." : "ANALYZE →"}
-                        </button>
-                    </form>
-
-                    {impactResult && (
-                        <div
-                            className="card markdown-content"
-                            style={{ marginTop: "1rem" }}
-                        >
-                            <MarkdownRenderer content={impactResult} />
-                        </div>
-                    )}
+            {/* Main Chat Interface */}
+            {/* We show it once we have some content or if we are done streaming */}
+            {(content || !isStreaming) && (
+                <div className="fade-in">
+                    <ChatInterface url={url} suggestedQuestions={suggestedQuestions} />
                 </div>
             )}
         </main>

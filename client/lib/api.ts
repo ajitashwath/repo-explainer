@@ -133,3 +133,26 @@ export async function getChangeImpact(
 
     return res.json();
 }
+
+/**
+ * Send a chat message to the repo context
+ */
+export async function sendChatMessage(
+    url: string,
+    message: string,
+    history: Array<{ role: "user" | "assistant"; content: string }>
+): Promise<string> {
+    const res = await fetch(`${API_BASE}/api/chat`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url, message, history }),
+    });
+
+    if (!res.ok) {
+        const err = await res.json().catch(() => ({ error: "Request failed" }));
+        throw new Error(err.error || `HTTP ${res.status}`);
+    }
+
+    const data = await res.json();
+    return data.reply;
+}

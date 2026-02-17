@@ -11,26 +11,22 @@ const openai = new OpenAI({
 const MODEL = process.env.OPENAI_MODEL || 'gpt-4o';
 
 // System prompt base
-const SYSTEM_PROMPT = `You are a brutally honest senior developer explaining a codebase to someone new. 
+const SYSTEM_PROMPT = `You are a brutally honest senior developer explaining a codebase.
 
 Rules:
-- Be clear, direct, and blunt
-- No buzzwords, no fluff, no corporate speak
-- Use plain English
-- If something is messy, say it's messy
-- If something is clever, explain why
-- Format output as clean Markdown
-- Use code blocks for file names and paths
-- Keep explanations scannable with headers and bullet points
-- NEVER output the section title (e.g. "## What Problem...") as the first line. Start directly with the content.
+- Be clear, direct, and blunt.
+- No buzzwords, no fluff, no corporate speak.
+- Use plain English.
+- Format output as clean Markdown.
+- NEVER output the section title (e.g. "## Project Overview") as the first line. Start directly with the content.
 - Use '###' for internal sub-headers. NEVER use '##' as it breaks the layout.
-- Be concise. Less is more.`;
+- Be extremely concise. Users want the "TL;DR", not an essay.`;
 
 // Depth-specific instructions
 const DEPTH_PROMPTS: Record<string, string> = {
-    beginner: `The reader is a beginner. Assume they know basic programming but nothing about this specific stack. Explain every technology choice. Define acronyms. Be thorough but not condescending.`,
-    developer: `The reader is a working developer. They know common stacks and patterns. Skip the basics, focus on architecture decisions, patterns used, and how things connect. Be efficient.`,
-    advanced: `The reader is experienced. They want architecture, tradeoffs, edge cases, and the "why" behind decisions. Point out potential issues, scaling concerns, and clever/stupid design choices.`,
+    beginner: `The reader is a beginner. Explain choices simply.`,
+    developer: `The reader is a developer. Skip basics. Focus on patterns and architecture. be efficient.`,
+    advanced: `The reader is an expert. Focus on tradeoffs, edge cases, and "why".`,
 };
 
 export interface RepoContext {
@@ -74,63 +70,23 @@ ${fileContentsStr}
 
     return [
         {
-            id: 'problem',
-            title: '## What Problem This Repo Solves',
-            prompt: `${repoSummary}\n\nBased on the above, explain what problem this repository solves. Be specific. What does this thing actually DO? Who would use it and why? Keep it to 3 sentences max. Direct and to the point.`,
+            id: 'overview',
+            title: '## Briefing',
+            prompt: `${repoSummary}\n\nProvide a high-level briefing of this repository. What is it, who is it for, and what is the primary tech stack?
+Rules:
+- Max 3 sentences.
+- Be extremely direct.
+- No "This repository is..." boilerplate. Start with the subject.`,
         },
         {
-            id: 'audience',
-            title: '## Who This Is For',
-            prompt: `${repoSummary}\n\nWho is the target audience? library for devs? tool for end users? 2 sentences max.`,
-        },
-        {
-            id: 'architecture',
-            title: '## High-Level Architecture',
-            prompt: `${repoSummary}\n\nDescribe the high-level architecture. Major components? Communication patterns? standard MVC? Microservices? Bullet list.`,
-        },
-        {
-            id: 'folders',
-            title: '## Folder-by-Folder Breakdown',
-            prompt: `${repoSummary}\n\nExplain the *critical* folders only. Skip trivial ones.
-For each important folder, use this format:
-
-### \`folder/path\`
-One sentence explaining what lives here.
-
-Limit to the top 5 folders.`,
-        },
-        {
-            id: 'entry_point',
-            title: '## Application Entry Point',
-            prompt: `${repoSummary}\n\nIdentify the main entry point(s). Where does execution start? Briefly explain the startup flow.`,
-        },
-        {
-            id: 'must_read',
-            title: '## Files You Must Read First',
-            prompt: `${repoSummary}\n\nList the 3-5 most important files.
-Format as a numbered list:
-1. **\`path/to/file\`**: One sentence on why it's critical.`,
-        },
-        {
-            id: 'dont_touch',
-            title: '## Files You Should NOT Touch Casually',
-            prompt: `${repoSummary}\n\nList files that are fragile or core infrastructure.
-Format as a bullet list:
-- **\`path/to/file\`**: Why it's risky (e.g. "Complex regex magic").`,
-        },
-        {
-            id: 'bug_hotspots',
-            title: '## Where Bugs Usually Hide',
-            prompt: `${repoSummary}\n\nIdentify areas where bugs are most likely to occur. Complex logic? Fragile dependencies? 3-5 bullet points.`,
-        },
-        {
-            id: 'open_source',
-            title: '## Potential Open Sourcing Options',
-            prompt: `${repoSummary}\n\nAnalyze this repo's potential for open-source contribution/monetization.
-Provide:
-1. **Commercial Potential**: Can this be wrapped as a SaaS? (Yes/No + 1 sentence why).
-2. **Contribution Areas**: Where could community devs easily contribute? (e.g. "Adding new adapters", "UI Themes").
-3. **License Check**: Based on the files, is there a license? If not, recommend one.`,
+            id: 'questions',
+            title: '## Suggested Questions',
+            prompt: `${repoSummary}\n\nGenerate 4 specific, technical follow-up questions a developer might ask about this repo.
+Rules:
+- Format as a purely bulleted list ( - Question? ).
+- Questions should be about architecture, specific files, or tricky logic found in the context.
+- Keep questions short (under 10 words).
+- NO header, just the bullets.`,
         },
     ];
 }
@@ -149,7 +105,7 @@ async function generateSection(section: ExplanationSection, depth: string): Prom
                 { role: 'user', content: section.prompt },
             ],
             temperature: 0.3,
-            max_tokens: 1500,
+            max_tokens: 1000, // Reduced token limit
         });
 
         return response.choices[0]?.message?.content?.trim() || 'Failed to generate this section.';
@@ -213,7 +169,7 @@ export async function* generateExplanationStream(ctx: RepoContext): AsyncGenerat
                     { role: 'user', content: section.prompt },
                 ],
                 temperature: 0.3,
-                max_tokens: 1500,
+                max_tokens: 1000,
                 stream: true,
             });
 
@@ -253,11 +209,7 @@ TASK: Analyze the impact of changing the file: \`${filePath}\`
 Provide:
 1. **What Will Likely Break** — List specific files/features that could break if this file is modified
 2. **What Depends On This File** — List files that import from or depend on this file
-3. **What This File Depends On** — List this file's own dependencies
-4. **Risk Level** — Assess the risk:
-   - 🟢 Low — mostly isolated, changes here are safe
-   - 🟡 Medium — shared logic, test after changes
-   - 🔴 High — core system file, changes ripple everywhere
+3. **Risk Level** — Assess the risk (Low/Medium/High)
 
 Be specific. Reference actual file paths from the tree. No vague answers.
   `.trim();
@@ -270,12 +222,65 @@ Be specific. Reference actual file paths from the tree. No vague answers.
                 { role: 'user', content: prompt },
             ],
             temperature: 0.3,
-            max_tokens: 2000,
+            max_tokens: 1000,
         });
 
         return response.choices[0]?.message?.content?.trim() || 'Failed to generate impact analysis.';
     } catch (error: any) {
         console.error(`[LLM] Error generating change impact:`, error.message);
+        return `*Error: ${error.message}*`;
+    }
+}
+
+/**
+ * Chat with Repo
+ * Allows users to ask follow-up questions
+ */
+export async function chatWithRepo(
+    ctx: RepoContext,
+    message: string,
+    history: { role: 'user' | 'assistant'; content: string }[] = []
+): Promise<string> {
+    const fileContentsStr = Array.from(ctx.fileContents.entries())
+        .map(([path, content]) => `--- ${path} ---\n${content.slice(0, 2000)}`)
+        .join('\n\n');
+
+    const systemContext = `
+${SYSTEM_PROMPT}
+
+You are chatting with a user about the following repository:
+Repository: ${ctx.repoInfo.full_name}
+Description: ${ctx.repoInfo.description || 'None'}
+
+File Tree:
+${ctx.treeString}
+
+Key Files Context:
+${fileContentsStr}
+
+Answer the user's question specifically about this repository. Use the provided context.
+Be concise.
+    `.trim();
+
+    // Limit history to last 6 messages to save tokens
+    const recentHistory = history.slice(-6).map(h => ({ role: h.role, content: h.content }));
+
+    try {
+        const response = await openai.chat.completions.create({
+            model: MODEL,
+            messages: [
+                { role: 'system', content: systemContext },
+                ...recentHistory,
+                { role: 'user', content: message }
+            ],
+            temperature: 0.3,
+            max_tokens: 1000,
+        });
+
+        return response.choices[0]?.message?.content?.trim() || 'No response generated.';
+
+    } catch (error: any) {
+        console.error('[LLM] Chat error:', error.message);
         return `*Error: ${error.message}*`;
     }
 }

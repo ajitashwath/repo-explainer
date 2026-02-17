@@ -5,7 +5,7 @@
 import { Router, Request, Response } from 'express';
 import { parseGitHubUrl, filterTree, getFilesToRead, buildTreeString } from '../utils/parse';
 import { getRepoInfo, fetchRepoTree, fetchMultipleFiles } from '../services/github';
-import { generateExplanation, generateExplanationStream, generateChangeImpact, RepoContext } from '../services/llm';
+import { generateExplanation, generateExplanationStream, generateChangeImpact, chatWithRepo, RepoContext } from '../services/llm';
 import { findRepo, saveRepo, findExplanation, saveExplanation } from '../services/supabase';
 
 export const repoRoutes = Router();
@@ -81,7 +81,7 @@ repoRoutes.post('/parse-repo', async (req: Request, res: Response) => {
  */
 repoRoutes.post('/explain', async (req: Request, res: Response) => {
     try {
-        const { url, depth = 'developer', stream = false } = req.body;
+        const { url, depth = 'developer', stream = false, force = false } = req.body;
 
         if (!url) {
             return res.status(400).json({ error: 'GitHub URL is required' });
@@ -100,7 +100,7 @@ repoRoutes.post('/explain', async (req: Request, res: Response) => {
 
         // Check for cached explanation
         const cachedRepo = await findRepo(owner, repo);
-        if (cachedRepo) {
+        if (cachedRepo && !force) {
             const cachedExplanation = await findExplanation(cachedRepo.id, depth);
             if (cachedExplanation) {
                 console.log(`[CACHE] Found cached explanation for ${owner}/${repo} @ ${depth}`);
@@ -244,6 +244,68 @@ repoRoutes.post('/change-impact', async (req: Request, res: Response) => {
         });
     } catch (error: any) {
         console.error('[IMPACT ERROR]', error.message);
+        return res.status(500).json({ error: error.message });
+    }
+});
+
+/**
+ * POST /api/chat
+ * Chat with the repo context
+ */
+repoRoutes.post('/chat', async (req: Request, res: Response) => {
+    try {
+        const { url, message, history } = req.body;
+
+        if (!url || !message) {
+            return res.status(400).json({ error: 'URL and message are required' });
+        }
+
+        const parsed = parseGitHubUrl(url);
+        if (!parsed) {
+            return res.status(400).json({ error: 'Invalid GitHub URL' });
+        }
+
+        const { owner, repo } = parsed;
+
+        // Fetch repo info + tree (re-using existing logic for now)
+        // In a real app we'd load from vector DB, but here we rebuild context
+        // for "stateless" simplicity or load from cache if possible.
+        // For now, let's keep it simple and just re-fetch/read key files logic
+        // or optimize by checking memory/cache. 
+
+        // Optimization: Use Supabase cache if available to get the tree, 
+        // but we still need file contents.
+
+        const [repoInfo, rawTree] = await Promise.all([
+            getRepoInfo(owner, repo),
+            fetchRepoTree(owner, repo, 'HEAD'),
+        ]);
+
+        const filteredTree = filterTree(rawTree);
+        const treeString = buildTreeString(filteredTree);
+        const filesToRead = getFilesToRead(filteredTree);
+
+        const fileContents = await fetchMultipleFiles(
+            owner,
+            repo,
+            filesToRead.map(f => f.path)
+        );
+
+        const ctx: RepoContext = {
+            repoInfo,
+            treeString,
+            fileContents,
+            depth: 'developer', // Default depth for chat context
+        };
+
+        const reply = await chatWithRepo(ctx, message, history || []);
+
+        return res.json({
+            reply,
+        });
+
+    } catch (error: any) {
+        console.error('[CHAT ERROR]', error.message);
         return res.status(500).json({ error: error.message });
     }
 });
