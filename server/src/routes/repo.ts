@@ -5,10 +5,28 @@
 import { Router, Request, Response } from 'express';
 import { parseGitHubUrl, filterTree, getFilesToRead, buildTreeString } from '../utils/parse';
 import { getRepoInfo, fetchRepoTree, fetchMultipleFiles } from '../services/github';
-import { generateExplanation, generateExplanationStream, generateChangeImpact, chatWithRepo, RepoContext } from '../services/llm';
+import { generateExplanation, generateExplanationStream, generateChangeImpact, chatWithRepo, MODEL, RepoContext } from '../services/llm';
 import { findRepo, saveRepo, findExplanation, saveExplanation } from '../services/supabase';
 
 export const repoRoutes = Router();
+
+function requestApiKey(req: Request): string | undefined {
+    const value = req.header('x-groq-api-key');
+    if (!value || value.length > 300) return undefined;
+    return value.trim() || undefined;
+}
+
+function hasApiKey(apiKey?: string): boolean {
+    return Boolean(apiKey || process.env.GROQ_API_KEY?.trim());
+}
+
+repoRoutes.get('/config', (_req: Request, res: Response) => {
+    res.json({
+        provider: 'groq',
+        model: MODEL,
+        hasBuiltInKey: Boolean(process.env.GROQ_API_KEY?.trim()),
+    });
+});
 
 /**
  * POST /api/parse-repo
@@ -39,6 +57,7 @@ repoRoutes.post('/parse-repo', async (req: Request, res: Response) => {
                 repo,
                 repoInfo: cached.repo_info,
                 tree: cached.parsed_tree,
+                fileCount: cached.parsed_tree?.files?.filter((file: { type: string }) => file.type === 'file').length || 0,
                 cached: true,
             });
         }
@@ -102,8 +121,14 @@ repoRoutes.post('/explain', async (req: Request, res: Response) => {
         const cachedRepo = await findRepo(owner, repo);
         if (cachedRepo && !force) {
             const cachedExplanation = await findExplanation(cachedRepo.id, depth);
-            if (cachedExplanation) {
+            const isCurrentFormat = Boolean(cachedExplanation?.content.includes('## Architecture map'));
+            if (cachedExplanation && isCurrentFormat) {
                 console.log(`[CACHE] Found cached explanation for ${owner}/${repo} @ ${depth}`);
+                if (stream) {
+                    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+                    res.setHeader('Cache-Control', 'no-cache');
+                    return res.end(cachedExplanation.content);
+                }
                 return res.json({
                     repoId: cachedRepo.id,
                     explanation: cachedExplanation.content,
@@ -112,8 +137,9 @@ repoRoutes.post('/explain', async (req: Request, res: Response) => {
             }
         }
 
-        if (!process.env.OPENAI_API_KEY) {
-            return res.status(500).json({ error: 'OPENAI_API_KEY not configured. Set it in server/.env' });
+        const apiKey = requestApiKey(req);
+        if (!hasApiKey(apiKey)) {
+            return res.status(400).json({ error: 'Add a Groq API key in Settings or configure GROQ_API_KEY on the server.' });
         }
 
         console.log(`[EXPLAIN] Generating explanation for ${owner}/${repo} @ ${depth}`);
@@ -151,7 +177,7 @@ repoRoutes.post('/explain', async (req: Request, res: Response) => {
             res.setHeader('Cache-Control', 'no-cache');
 
             let fullContent = '';
-            for await (const chunk of generateExplanationStream(ctx)) {
+            for await (const chunk of generateExplanationStream(ctx, apiKey)) {
                 fullContent += chunk;
                 res.write(chunk);
             }
@@ -166,7 +192,7 @@ repoRoutes.post('/explain', async (req: Request, res: Response) => {
             }
         } else {
             // Full response
-            const explanation = await generateExplanation(ctx);
+            const explanation = await generateExplanation(ctx, apiKey);
 
             // Cache
             let repoId = cachedRepo?.id;
@@ -206,8 +232,9 @@ repoRoutes.post('/change-impact', async (req: Request, res: Response) => {
             return res.status(400).json({ error: 'Invalid GitHub URL' });
         }
 
-        if (!process.env.OPENAI_API_KEY) {
-            return res.status(500).json({ error: 'OPENAI_API_KEY not configured.' });
+        const apiKey = requestApiKey(req);
+        if (!hasApiKey(apiKey)) {
+            return res.status(400).json({ error: 'Add a Groq API key in Settings or configure GROQ_API_KEY on the server.' });
         }
 
         const { owner, repo } = parsed;
@@ -236,7 +263,7 @@ repoRoutes.post('/change-impact', async (req: Request, res: Response) => {
             depth: 'advanced',
         };
 
-        const impact = await generateChangeImpact(ctx, filePath);
+        const impact = await generateChangeImpact(ctx, filePath, apiKey);
 
         return res.json({
             filePath,
@@ -266,6 +293,11 @@ repoRoutes.post('/chat', async (req: Request, res: Response) => {
         }
 
         const { owner, repo } = parsed;
+        const apiKey = requestApiKey(req);
+
+        if (!hasApiKey(apiKey)) {
+            return res.status(400).json({ error: 'Add a Groq API key in Settings or configure GROQ_API_KEY on the server.' });
+        }
 
         // Fetch repo info + tree (re-using existing logic for now)
         // In a real app we'd load from vector DB, but here we rebuild context
@@ -298,7 +330,7 @@ repoRoutes.post('/chat', async (req: Request, res: Response) => {
             depth: 'developer', // Default depth for chat context
         };
 
-        const reply = await chatWithRepo(ctx, message, history || []);
+        const reply = await chatWithRepo(ctx, message, history || [], apiKey);
 
         return res.json({
             reply,

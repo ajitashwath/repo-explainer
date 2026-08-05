@@ -1,193 +1,103 @@
 "use client";
 
-import { useState, useEffect, useCallback, Suspense } from "react";
+import { useCallback, useEffect, useMemo, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import MarkdownRenderer from "@/components/MarkdownRenderer";
 import CopyButton from "@/components/CopyButton";
-import { explainRepoStream } from "@/lib/api";
 import ChatInterface from "@/components/ChatInterface";
+import { explainRepoStream, getChangeImpact, parseRepo, type ParseResult } from "@/lib/api";
+import { getStoredApiKey } from "@/lib/key-settings";
 
 function ExplainContent() {
     const searchParams = useSearchParams();
     const url = searchParams.get("url") || "";
     const depth = searchParams.get("depth") || "developer";
-
+    const [repo, setRepo] = useState<ParseResult | null>(null);
     const [content, setContent] = useState("");
     const [isStreaming, setIsStreaming] = useState(false);
     const [error, setError] = useState("");
-    const [started, setStarted] = useState(false);
+    const [impact, setImpact] = useState("");
+    const [impactLoading, setImpactLoading] = useState(false);
+    const [selectedFile, setSelectedFile] = useState("");
+    const [apiKey, setApiKey] = useState<string>();
 
-    // Derived state for split content
-    const [displayContent, setDisplayContent] = useState("");
-    const [suggestedQuestions, setSuggestedQuestions] = useState<string[]>([]);
+    const fileOptions = useMemo(() => repo?.tree.files.filter((file) => file.type === "file").map((file) => file.path) || [], [repo]);
+    const suggestedQuestions = useMemo(() => {
+        const part = content.split(/^## Suggested questions\s*$/im)[1] || "";
+        return (part.match(/^[-*]\s+(.+)$/gm) || []).map((line) => line.replace(/^[-*]\s+/, "").trim()).slice(0, 4);
+    }, [content]);
 
     const startExplain = useCallback(async () => {
-        if (!url || started) return;
-        setStarted(true);
-        setIsStreaming(true);
+        if (!url) return;
         setError("");
         setContent("");
-
+        setIsStreaming(true);
+        const key = getStoredApiKey();
+        setApiKey(key);
         try {
-            const stream = await explainRepoStream(url, depth);
+            const [repoResult, stream] = await Promise.all([parseRepo(url), explainRepoStream(url, depth, { apiKey: key })]);
+            setRepo(repoResult);
+            setSelectedFile(repoResult.tree.files.find((file) => file.type === "file")?.path || "");
             const reader = stream.getReader();
-
+            const decoder = new TextDecoder();
             while (true) {
                 const { done, value } = await reader.read();
                 if (done) break;
-                setContent((prev) => prev + value);
+                setContent((previous) => previous + (typeof value === "string" ? value : decoder.decode(value, { stream: true })));
             }
-        } catch (err: any) {
-            setError(err.message || "Something went wrong");
-        } finally {
-            setIsStreaming(false);
-        }
-    }, [url, depth, started]);
+        } catch (err) {
+            setError(err instanceof Error ? err.message : "Could not analyze this repository.");
+        } finally { setIsStreaming(false); }
+    }, [url, depth]);
 
-    useEffect(() => {
-        startExplain();
-    }, [startExplain]);
+    useEffect(() => { void startExplain(); }, [startExplain]);
 
-    // Parse content on change
-    useEffect(() => {
-        if (!content) return;
-
-        // Split at "## Suggested Questions"
-        const splitMarker = "## Suggested Questions";
-        const parts = content.split(splitMarker);
-
-        // Part 0 is the Overview/Briefing
-        setDisplayContent(parts[0].trim());
-
-        // Part 1 is the Questions list
-        if (parts.length > 1) {
-            const questionsText = parts[1];
-            // Regex to find bullets: "- Question"
-            const matches = questionsText.match(/-\s+(.*)/g);
-            if (matches) {
-                const questions = matches.map(m => m.replace(/-\s+/, "").trim());
-                setSuggestedQuestions(questions.slice(0, 4));
-            }
-        }
-    }, [content]);
+    const runImpact = async () => {
+        if (!selectedFile || impactLoading) return;
+        setImpactLoading(true);
+        setImpact("");
+        try { setImpact((await getChangeImpact(url, selectedFile, { apiKey })).impact); }
+        catch (err) { setImpact(err instanceof Error ? err.message : "Could not calculate impact."); }
+        finally { setImpactLoading(false); }
+    };
 
     const exportMarkdown = () => {
         const blob = new Blob([content], { type: "text/markdown" });
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(blob);
-        a.download = `repo-explanation-${depth}.md`;
-        a.click();
-        URL.revokeObjectURL(a.href);
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = `${repo?.repo || "repo"}-briefing.md`;
+        link.click();
+        URL.revokeObjectURL(link.href);
     };
 
-    if (!url) {
-        return (
-            <main className="container" style={{ padding: "4rem 1.5rem" }}>
-                <h1 style={{ fontSize: "1.5rem", marginBottom: "1rem" }}>
-                    NO URL PROVIDED
-                </h1>
-                <p style={{ color: "#737373" }}>
-                    Go back to the{" "}
-                    <a href="/" style={{ color: "#fff" }}>
-                        home page
-                    </a>{" "}
-                    and paste a GitHub URL.
-                </p>
-            </main>
-        );
-    }
+    if (!url) return <main className="page-shell"><div className="error-card">No repository URL provided. Go back and paste a GitHub URL.</div></main>;
 
     return (
-        <main className="container" style={{ padding: "2rem 1.5rem 4rem", maxWidth: "800px", margin: "0 auto" }}>
-            {/* Header */}
-            <div
-                style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    marginBottom: "2rem",
-                }}
-            >
-                <div>
-                    <a
-                        href={url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{ color: "#fff", textDecoration: "none", fontSize: "1.1rem", fontWeight: 600 }}
-                    >
-                        {url.replace("https://github.com/", "")}
-                    </a>
-                </div>
+        <main className="page-shell">
+            <header className="briefing-header">
+                <div><p className="eyebrow"><span className="live-dot" /> {isStreaming ? "Building briefing" : "Briefing ready"}</p><h1>{repo?.repoInfo.full_name || url.replace(/^https?:\/\/github\.com\//, "")}</h1><p>{repo?.repoInfo.description || "Reading the repository tree and its highest-signal files."}</p></div>
+                <div className="header-actions"><CopyButton text={content} label="Copy" /><button className="btn btn-secondary btn-sm" onClick={exportMarkdown} disabled={!content}>Export .md</button><a href="/" className="btn btn-primary btn-sm">New repo ↗</a></div>
+            </header>
 
-                <div style={{ display: "flex", gap: "0.5rem" }}>
-                    <a
-                        href="/"
-                        className="btn btn-secondary btn-sm"
-                        style={{
-                            fontSize: "0.75rem",
-                            padding: "0.25rem 0.75rem",
-                            textDecoration: "none",
-                        }}
-                    >
-                        NEW REPO
-                    </a>
-                </div>
+            {error && <div className="error-card" role="alert">{error}</div>}
+            <div className="briefing-layout">
+                <section className="briefing-main">
+                    {!content && isStreaming && <div className="loading-state"><strong>Reading the repository</strong><span className="loading-pulse">Mapping the tree, finding entry points, and preparing your briefing…</span></div>}
+                    {content && <div className="fade-in"><MarkdownRenderer content={content} isStreaming={isStreaming} /></div>}
+                    {impact && <div className="tool-card fade-in" style={{ margin: "1rem 0" }}><div className="section-kicker"><span>Impact report · {selectedFile}</span><span>AI analysis</span></div><MarkdownRenderer content={impact} /></div>}
+                    {(content || !isStreaming) && <div className="fade-in" style={{ marginTop: "2rem" }}><ChatInterface url={url} apiKey={apiKey} suggestedQuestions={suggestedQuestions} /></div>}
+                </section>
+
+                <aside className="briefing-aside">
+                    <div className="meta-card"><h2>Repository snapshot</h2>{repo ? <div className="repo-meta"><div className="meta-row"><span>Language</span><span>{repo.repoInfo.language || "Mixed"}</span></div><div className="meta-row"><span>Stars</span><span>{repo.repoInfo.stargazers_count.toLocaleString()}</span></div><div className="meta-row"><span>Files inspected</span><span>{repo.fileCount}</span></div><div className="meta-row"><span>Depth</span><span>{depth}</span></div>{repo.repoInfo.topics.length > 0 && <div className="topic-list">{repo.repoInfo.topics.slice(0, 6).map((topic) => <span className="topic" key={topic}>{topic}</span>)}</div>}</div> : <p>Loading metadata…</p>}</div>
+                    {repo && <div className="meta-card"><h2>File map</h2><div className="tree-list">{repo.tree.treeString}</div></div>}
+                    <div className="tool-card"><h2>Change impact</h2><p>Choose a file to see what it touches, what might break, and a safer change sequence.</p><select className="file-picker" value={selectedFile} onChange={(event) => { setSelectedFile(event.target.value); setImpact(""); }}><option value="">Select a file…</option>{fileOptions.map((file) => <option key={file} value={file}>{file}</option>)}</select><button className="btn btn-primary btn-sm" onClick={runImpact} disabled={!selectedFile || impactLoading}>{impactLoading ? "Analyzing…" : "Analyze impact ↗"}</button></div>
+                </aside>
             </div>
-
-            {/* Error */}
-            {error && (
-                <div
-                    style={{
-                        padding: "1rem",
-                        border: "1px solid #ef4444",
-                        marginBottom: "1rem",
-                        fontSize: "0.875rem",
-                        color: "#ef4444",
-                    }}
-                >
-                    <strong>ERROR:</strong> {error}
-                </div>
-            )}
-
-            {/* Briefing Card */}
-            {displayContent && (
-                <div className="card markdown-content" style={{ marginBottom: "0rem", padding: "1.5rem" }}>
-                    <MarkdownRenderer content={displayContent} isStreaming={isStreaming && !suggestedQuestions.length} />
-                </div>
-            )}
-
-            {/* Loading / Streaming State */}
-            {!content && !error && isStreaming && (
-                <div style={{ textAlign: "center", padding: "4rem" }}>
-                    <p className="loading-pulse" style={{ color: "#737373" }}>
-                        Analyzing repo structure...
-                    </p>
-                </div>
-            )}
-
-            {/* Main Chat Interface */}
-            {/* We show it once we have some content or if we are done streaming */}
-            {(content || !isStreaming) && (
-                <div className="fade-in">
-                    <ChatInterface url={url} suggestedQuestions={suggestedQuestions} />
-                </div>
-            )}
         </main>
     );
 }
 
 export default function ExplainPage() {
-    return (
-        <Suspense
-            fallback={
-                <main className="container" style={{ padding: "4rem 1.5rem" }}>
-                    <p className="loading-pulse" style={{ color: "#525252" }}>
-                        Loading...
-                    </p>
-                </main>
-            }
-        >
-            <ExplainContent />
-        </Suspense>
-    );
+    return <Suspense fallback={<main className="page-shell"><div className="loading-state"><span className="loading-pulse">Loading briefing…</span></div></main>}><ExplainContent /></Suspense>;
 }

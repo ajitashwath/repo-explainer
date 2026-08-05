@@ -31,12 +31,7 @@ export default function CopyButton({ text, label = "COPY" }: CopyButtonProps) {
     return (
         <button
             onClick={handleCopy}
-            className="btn btn-secondary btn-sm"
-            style={{
-                fontSize: "0.625rem",
-                padding: "0.25rem 0.75rem",
-                minWidth: "4.5rem",
-            }}
+            className="btn btn-secondary btn-sm copy-button"
         >
             {copied ? "✓ COPIED" : label}
         </button>

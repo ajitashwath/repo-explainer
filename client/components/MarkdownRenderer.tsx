@@ -73,7 +73,7 @@ export default function MarkdownRenderer({
     const sections = parseSections(content);
 
     return (
-        <div>
+        <div className="markdown-renderer">
             {sections.map((section, i) => {
                 if (section.title === "__header__") {
                     return (
@@ -97,17 +97,8 @@ export default function MarkdownRenderer({
                         defaultOpen={true}
                         id={`section-${i}`}
                     >
-                        <div style={{ position: "relative" }}>
-                            <div
-                                style={{
-                                    position: "absolute",
-                                    top: 0,
-                                    right: 0,
-                                    zIndex: 10,
-                                }}
-                            >
-                                <CopyButton text={`## ${section.title}\n\n${section.body}`} />
-                            </div>
+                        <div>
+                            <div className="section-copy"><CopyButton text={`## ${section.title}\n\n${section.body}`} /></div>
                             <div
                                 className={`markdown-content ${isStreaming && isLast ? "cursor-blink" : ""
                                     }`}

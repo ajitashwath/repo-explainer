@@ -2,7 +2,17 @@
  * API client for the Repo Explainer backend
  */
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://repo-explainer-srv.vercel.app";
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
+
+export interface RequestOptions {
+    apiKey?: string;
+}
+
+function headers(options?: RequestOptions): HeadersInit {
+    return options?.apiKey?.trim()
+        ? { "Content-Type": "application/json", "x-groq-api-key": options.apiKey.trim() }
+        : { "Content-Type": "application/json" };
+}
 
 export interface RepoInfo {
     full_name: string;
@@ -41,6 +51,18 @@ export interface ChangeImpactResult {
     impact: string;
 }
 
+export interface AppConfig {
+    provider: "groq";
+    model: string;
+    hasBuiltInKey: boolean;
+}
+
+export async function getAppConfig(): Promise<AppConfig> {
+    const res = await fetch(`${API_BASE}/api/config`);
+    if (!res.ok) throw new Error("The API is not reachable.");
+    return res.json();
+}
+
 /**
  * Parse a GitHub repo — fetch structure and metadata
  */
@@ -64,11 +86,12 @@ export async function parseRepo(url: string): Promise<ParseResult> {
  */
 export async function explainRepo(
     url: string,
-    depth: string
+    depth: string,
+    options?: RequestOptions,
 ): Promise<ExplainResult> {
     const res = await fetch(`${API_BASE}/api/explain`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: headers(options),
         body: JSON.stringify({ url, depth, stream: false }),
     });
 
@@ -85,11 +108,12 @@ export async function explainRepo(
  */
 export async function explainRepoStream(
     url: string,
-    depth: string
+    depth: string,
+    options?: RequestOptions,
 ): Promise<ReadableStream<string>> {
     const res = await fetch(`${API_BASE}/api/explain`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: headers(options),
         body: JSON.stringify({ url, depth, stream: true }),
     });
 
@@ -118,11 +142,12 @@ export async function explainRepoStream(
  */
 export async function getChangeImpact(
     url: string,
-    filePath: string
+    filePath: string,
+    options?: RequestOptions,
 ): Promise<ChangeImpactResult> {
     const res = await fetch(`${API_BASE}/api/change-impact`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: headers(options),
         body: JSON.stringify({ url, filePath }),
     });
 
@@ -140,11 +165,12 @@ export async function getChangeImpact(
 export async function sendChatMessage(
     url: string,
     message: string,
-    history: Array<{ role: "user" | "assistant"; content: string }>
+    history: Array<{ role: "user" | "assistant"; content: string }>,
+    options?: RequestOptions,
 ): Promise<string> {
     const res = await fetch(`${API_BASE}/api/chat`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: headers(options),
         body: JSON.stringify({ url, message, history }),
     });
 

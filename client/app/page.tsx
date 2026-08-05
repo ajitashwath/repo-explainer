@@ -3,240 +3,79 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import DepthSelector from "@/components/DepthSelector";
+import ApiKeySettings from "@/components/ApiKeySettings";
+
+const features = [
+    ["01", "Architecture map", "Turn a noisy tree into a useful mental model."],
+    ["02", "Critical paths", "See where requests, data, and side effects move."],
+    ["03", "Change impact", "Pick a file and surface the likely blast radius."],
+    ["04", "Repo chat", "Ask grounded follow-ups without re-explaining context."],
+];
 
 export default function Home() {
-  const [url, setUrl] = useState("");
-  const [depth, setDepth] = useState("developer");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-  const router = useRouter();
+    const [url, setUrl] = useState("");
+    const [depth, setDepth] = useState("developer");
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState("");
+    const router = useRouter();
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!url.trim()) {
-      setError("Paste a GitHub URL first.");
-      return;
-    }
-    if (!/github\.com\/[^\/]+\/[^\/]+/.test(url) && !/^[^\/]+\/[^\/]+$/.test(url)) {
-      setError("That doesn't look like a GitHub URL.");
-      return;
-    }
+    const handleSubmit = (event: React.FormEvent) => {
+        event.preventDefault();
+        const value = url.trim().replace(/\.git$/, "");
+        if (!value) {
+            setError("Paste a GitHub URL to get started.");
+            return;
+        }
+        if (!/^(https?:\/\/)?github\.com\/[^/]+\/[^/?#]+$/i.test(value) && !/^[^/]+\/[^/]+$/.test(value)) {
+            setError("Use a URL like github.com/owner/repository.");
+            return;
+        }
+        setError("");
+        setLoading(true);
+        router.push(`/explain?${new URLSearchParams({ url: value, depth }).toString()}`);
+    };
 
-    setError("");
-    setLoading(true);
+    return (
+        <main className="home-shell">
+            <section className="hero-grid container-wide">
+                <div className="hero-copy">
+                    <p className="eyebrow"><span className="live-dot" /> Repository intelligence · powered by Groq</p>
+                    <h1>Understand the code before you touch it.</h1>
+                    <p className="hero-lede">A sharp, structured briefing for unfamiliar GitHub repositories. Find the architecture, the entry points, and the places where one innocent change can set the whole thing on fire.</p>
+                    <div className="hero-proof"><span>✦</span><span>Built for the first 30 minutes in a new codebase</span></div>
+                </div>
 
-    const params = new URLSearchParams({ url: url.trim(), depth });
-    router.push(`/explain?${params.toString()}`);
-  };
+                <div className="hero-console">
+                    <div className="console-chrome"><span /><span /><span /><code>new briefing</code><span className="console-index">01 / 01</span></div>
+                    <form onSubmit={handleSubmit} className="briefing-form">
+                        <div className="field-block">
+                            <label htmlFor="repo-url">Repository</label>
+                            <div className="url-input-wrap"><span>↗</span><input id="repo-url" type="text" placeholder="github.com/owner/repository" value={url} onChange={(event) => { setUrl(event.target.value); setError(""); }} autoFocus /></div>
+                        </div>
+                        <div className="field-block">
+                            <div className="field-label-row"><label>Reading level</label><span>Choose your altitude</span></div>
+                            <DepthSelector value={depth} onChange={setDepth} />
+                        </div>
+                        <ApiKeySettings />
+                        {error && <p className="form-error">↳ {error}</p>}
+                        <button type="submit" className="btn btn-primary briefing-submit" disabled={loading}><span>{loading ? "Opening repo…" : "Build my briefing"}</span><span>↗</span></button>
+                    </form>
+                    <div className="console-foot"><span>No account required</span><span>·</span><span>Keys stay yours</span><span>·</span><span>Markdown export</span></div>
+                </div>
+            </section>
 
-  return (
-    <main
-      style={{
-        minHeight: "calc(100vh - 120px)",
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "center",
-        alignItems: "center",
-        padding: "4rem 1.5rem",
-      }}
-    >
-      {/* Hero */}
-      <div
-        style={{
-          maxWidth: "700px",
-          width: "100%",
-          textAlign: "center",
-          marginBottom: "3rem",
-        }}
-      >
-        <p
-          style={{
-            fontSize: "0.75rem",
-            color: "#525252",
-            letterSpacing: "0.2em",
-            textTransform: "uppercase",
-            marginBottom: "1.5rem",
-            fontWeight: 700,
-          }}
-        >
-          DEVELOPER TOOL
-        </p>
+            <section className="feature-strip container-wide" aria-label="Features">
+                <div className="section-kicker"><span>What you get</span><span>01—04</span></div>
+                <div className="feature-grid">
+                    {features.map(([number, title, description]) => <article className="feature-card" key={number}><span className="feature-number">{number}</span><h2>{title}</h2><p>{description}</p></article>)}
+                </div>
+            </section>
 
-        <h1
-          style={{
-            fontSize: "clamp(2.5rem, 8vw, 5rem)",
-            lineHeight: 0.9,
-            fontWeight: 800,
-            marginBottom: "2rem",
-            letterSpacing: "-0.04em",
-            textTransform: "uppercase",
-          }}
-        >
-          EXPLAIN THIS REPO
-          <br />
-          <span style={{
-            color: "transparent",
-            WebkitTextStroke: "2px #525252",
-            display: "block",
-            marginTop: "0.5rem"
-          }}>
-            LIKE I&apos;M NOT STUPID
-          </span>
-        </h1>
-
-        <p
-          style={{
-            fontSize: "1.25rem",
-            color: "#a3a3a3",
-            maxWidth: "600px",
-            margin: "0 auto",
-            lineHeight: 1.5,
-          }}
-        >
-          Paste a Git URL. Get a brutally honest explanation.
-          <br />
-          What it does. Where to start. What not to touch.
-        </p>
-      </div>
-
-      {/* Input Form */}
-      <form
-        onSubmit={handleSubmit}
-        style={{
-          maxWidth: "700px",
-          width: "100%",
-        }}
-      >
-        <div style={{ marginBottom: "1rem" }}>
-          <label
-            style={{
-              display: "block",
-              fontSize: "0.875rem",
-              color: "#fff",
-              letterSpacing: "0.1em",
-              marginBottom: "0.75rem",
-              fontWeight: 700,
-            }}
-          >
-            REPOSITORY URL
-          </label>
-          <input
-            type="text"
-            className="input"
-            placeholder="https://github.com/owner/repo"
-            value={url}
-            onChange={(e) => {
-              setUrl(e.target.value);
-              setError("");
-            }}
-            autoFocus
-          />
-        </div>
-
-        <div style={{ marginBottom: "1.5rem" }}>
-          <label
-            style={{
-              display: "block",
-              fontSize: "0.75rem",
-              color: "#525252",
-              letterSpacing: "0.1em",
-              marginBottom: "0.5rem",
-              fontWeight: 700,
-            }}
-          >
-            EXPLANATION DEPTH
-          </label>
-          <DepthSelector value={depth} onChange={setDepth} />
-        </div>
-
-        {error && (
-          <p
-            style={{
-              color: "#ef4444",
-              fontSize: "0.8125rem",
-              marginBottom: "1rem",
-              fontWeight: 700,
-            }}
-          >
-            → {error}
-          </p>
-        )}
-
-        <button
-          type="submit"
-          className="btn btn-primary"
-          disabled={loading}
-          style={{ width: "100%" }}
-        >
-          {loading ? "LOADING..." : "EXPLAIN THIS REPO →"}
-        </button>
-      </form>
-
-      {/* Social proof / pitch */}
-      <div
-        style={{
-          marginTop: "4rem",
-          textAlign: "center",
-          maxWidth: "500px",
-        }}
-      >
-        <hr className="divider" />
-        <p
-          style={{
-            fontSize: "0.8125rem",
-            color: "#404040",
-            lineHeight: 1.8,
-          }}
-        >
-          &quot;Bro this repo is huge, I don&apos;t know where to start&quot;
-          <br />
-          <span style={{ color: "#737373", fontWeight: 700 }}>
-            — Every developer, at least once a week
-          </span>
-        </p>
-      </div>
-
-      {/* Features grid */}
-      <div
-        style={{
-          marginTop: "4rem",
-          maxWidth: "600px",
-          width: "100%",
-          display: "grid",
-          gridTemplateColumns: "1fr 1fr",
-          gap: "1px",
-          background: "#262626",
-          border: "1px solid #262626",
-        }}
-      >
-        {[
-          { title: "NO LOGIN", desc: "Preview is free. No sign-up wall." },
-          { title: "NO FLUFF", desc: "Every word earns its place." },
-          { title: "FAST", desc: "Streaming output. No loading spinners." },
-          { title: "HONEST", desc: "If the code is messy, we'll say that." },
-        ].map((f) => (
-          <div
-            key={f.title}
-            style={{
-              padding: "1.5rem",
-              background: "#000",
-            }}
-          >
-            <h3
-              style={{
-                fontSize: "0.75rem",
-                letterSpacing: "0.1em",
-                marginBottom: "0.5rem",
-              }}
-            >
-              {f.title}
-            </h3>
-            <p style={{ fontSize: "0.8125rem", color: "#525252" }}>
-              {f.desc}
-            </p>
-          </div>
-        ))}
-      </div>
-    </main>
-  );
+            <section className="manifesto container-wide">
+                <div className="manifesto-mark">“</div>
+                <p>Good onboarding is not a tour of every file. It is knowing what matters, what connects, and where the traps are.</p>
+                <span>— Repo Explainer</span>
+            </section>
+        </main>
+    );
 }

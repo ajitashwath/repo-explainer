@@ -9,7 +9,7 @@ const jetbrains = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Explain This Repo Like I'm Not Stupid",
+  title: "Repo Explainer — Understand the code before you touch it",
   description:
     "Paste a GitHub repo URL. Get a brutally honest explanation of what it does, where to start, and what not to touch. Like a senior dev onboarding you in 10 minutes.",
   keywords: [
@@ -27,64 +27,17 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" data-scroll-behavior="smooth">
       <body className={`${jetbrains.variable}`}>
-        {/* Top bar */}
-        <nav
-          style={{
-            borderBottom: "1px solid #262626",
-            padding: "0.75rem 1.5rem",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            fontFamily: "var(--font-mono)",
-          }}
-        >
-          <a
-            href="/"
-            style={{
-              textDecoration: "none",
-              color: "#fff",
-              fontWeight: 700,
-              fontSize: "0.875rem",
-              letterSpacing: "0.1em",
-              textTransform: "uppercase",
-            }}
-          >
-            REPO_EXPLAINER//
-          </a>
-          <div style={{ display: "flex", gap: "1.5rem", fontSize: "0.75rem" }}>
-            <a
-              href="/"
-              style={{ color: "#737373", textDecoration: "none" }}
-            >
-              HOME
-            </a>
-            <a
-              href="/pricing"
-              style={{ color: "#737373", textDecoration: "none" }}
-            >
-              PRICING
-            </a>
-          </div>
-
+        <nav className="topbar">
+          <a href="/" className="brand"><span className="brand-glyph">/</span> repo explainer</a>
+          <div className="nav-links"><a href="/">Product</a><a href="/pricing">Pricing</a><span className="nav-status"><span className="live-dot" /> Online</span></div>
         </nav>
 
         {children}
 
         {/* Footer */}
-        <footer
-          style={{
-            borderTop: "1px solid #262626",
-            padding: "2rem 1.5rem",
-            textAlign: "center",
-            fontFamily: "var(--font-mono)",
-            fontSize: "0.75rem",
-            color: "#525252",
-          }}
-        >
-          BUILT FOR DEVS WHO DON'T HAVE TIME FOR BS — {new Date().getFullYear()}
-        </footer>
+        <footer className="site-footer"><span>Repo Explainer</span><span>Built for the first 30 minutes in a new codebase · {new Date().getFullYear()}</span><span>Groq inference</span></footer>
       </body>
     </html >
   );

@@ -12,20 +12,7 @@ export default function RiskBadge({ level }: RiskBadgeProps) {
     const c = config[level];
 
     return (
-        <span
-            style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "0.5rem",
-                padding: "0.25rem 0.75rem",
-                border: `1px solid ${c.color}`,
-                fontFamily: "var(--font-mono)",
-                fontSize: "0.75rem",
-                fontWeight: 700,
-                color: c.color,
-                letterSpacing: "0.1em",
-            }}
-        >
+        <span className={`risk-badge risk-${level}`}>
             {c.emoji} {c.label}
         </span>
     );
