@@ -2,7 +2,9 @@
  * API client for the Repo Explainer backend
  */
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
+const API_BASE = process.env.NODE_ENV === "development"
+    ? "http://localhost:3001"
+    : (process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001");
 
 export interface RequestOptions {
     apiKey?: string;

@@ -43,10 +43,16 @@ export interface RepoContext {
 }
 
 function getRepoContext(ctx: RepoContext): string {
-    const fileContentsStr = Array.from(ctx.fileContents.entries())
-        .slice(0, 24)
-        .map(([path, content]) => `--- ${path} ---\n${content.slice(0, 2600)}`)
-        .join('\n\n');
+    const MAX_FILE_CONTEXT_CHARS = 18000;
+    const fileParts: string[] = [];
+    let fileChars = 0;
+    for (const [path, content] of Array.from(ctx.fileContents.entries()).slice(0, 24)) {
+        if (fileChars >= MAX_FILE_CONTEXT_CHARS) break;
+        const excerpt = content.slice(0, Math.min(1400, MAX_FILE_CONTEXT_CHARS - fileChars));
+        fileParts.push(`--- ${path} ---\n${excerpt}`);
+        fileChars += excerpt.length;
+    }
+    const fileContentsStr = fileParts.join('\n\n');
 
     return `
 Repository: ${ctx.repoInfo.full_name}
@@ -57,7 +63,7 @@ Topics: ${ctx.repoInfo.topics.join(', ') || 'None'}
 Default branch: ${ctx.repoInfo.default_branch}
 
 File Tree:
-${ctx.treeString}
+${ctx.treeString.slice(0, 8000)}
 
 Representative File Contents:
 ${fileContentsStr}
@@ -90,7 +96,7 @@ export async function generateExplanation(ctx: RepoContext, apiKey?: string): Pr
             { role: 'user', content: buildPrompt(ctx) },
         ],
         temperature: 0.25,
-        max_completion_tokens: 5000,
+        max_completion_tokens: 2600,
     });
 
     const body = response.choices[0]?.message?.content?.trim() || 'No explanation generated.';
@@ -112,7 +118,7 @@ export async function* generateExplanationStream(ctx: RepoContext, apiKey?: stri
             { role: 'user', content: buildPrompt(ctx) },
         ],
         temperature: 0.25,
-        max_completion_tokens: 5000,
+        max_completion_tokens: 2600,
         stream: true,
     });
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, Suspense } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import MarkdownRenderer from "@/components/MarkdownRenderer";
 import CopyButton from "@/components/CopyButton";
@@ -20,6 +20,7 @@ function ExplainContent() {
     const [impactLoading, setImpactLoading] = useState(false);
     const [selectedFile, setSelectedFile] = useState("");
     const [apiKey, setApiKey] = useState<string>();
+    const requestKeyRef = useRef("");
 
     const fileOptions = useMemo(() => repo?.tree.files.filter((file) => file.type === "file").map((file) => file.path) || [], [repo]);
     const suggestedQuestions = useMemo(() => {
@@ -29,6 +30,9 @@ function ExplainContent() {
 
     const startExplain = useCallback(async () => {
         if (!url) return;
+        const requestKey = `${url}|${depth}`;
+        if (requestKeyRef.current === requestKey) return;
+        requestKeyRef.current = requestKey;
         setError("");
         setContent("");
         setIsStreaming(true);

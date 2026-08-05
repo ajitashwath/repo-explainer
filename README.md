@@ -18,6 +18,7 @@ Repo Explainer turns a GitHub repository into a practical engineering briefing: 
 5. Run `npm run dev` from the repository root.
 
 The client defaults to `http://localhost:3001`. Set `NEXT_PUBLIC_API_URL` when the API is deployed elsewhere.
+For local development, copy `client/.env.local.example` to `client/.env.local`; do not point the local client at the production API.
 
 The repository cache is process-local and ephemeral by design. It never writes to the deployment filesystem, which keeps the API safe on Vercel/serverless. Use Supabase or Redis if durable shared caching is needed later.
 
