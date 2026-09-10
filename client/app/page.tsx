@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import DepthSelector from "@/components/DepthSelector";
 import ApiKeySettings from "@/components/ApiKeySettings";
+import Tooltip from "@/components/Tooltip";
 
 const features = [
     ["01", "Architecture map", "Turn a noisy tree into a useful mental model."],
@@ -39,35 +40,32 @@ export default function Home() {
         <main className="home-shell">
             <section className="hero-grid container-wide">
                 <div className="hero-copy">
-                    <p className="eyebrow"><span className="live-dot" /> Repository intelligence · powered by Groq</p>
-                    <h1>Understand the code before you touch it.</h1>
+                    <h1>Read the repo before you read the repo.</h1>
                     <p className="hero-lede">A sharp, structured briefing for unfamiliar GitHub repositories. Find the architecture, the entry points, and the places where one innocent change can set the whole thing on fire.</p>
-                    <div className="hero-proof"><span>✦</span><span>Built for the first 30 minutes in a new codebase</span></div>
                 </div>
 
                 <div className="hero-console">
-                    <div className="console-chrome"><span /><span /><span /><code>new briefing</code><span className="console-index">01 / 01</span></div>
+                    <div className="console-chrome"><span /><span /><span /><code>briefing / setup</code><span className="console-index">READY</span></div>
                     <form onSubmit={handleSubmit} className="briefing-form">
                         <div className="field-block">
                             <label htmlFor="repo-url">Repository</label>
-                            <div className="url-input-wrap"><span>↗</span><input id="repo-url" type="text" placeholder="github.com/owner/repository" value={url} onChange={(event) => { setUrl(event.target.value); setError(""); }} autoFocus /></div>
+                            <div className="url-input-wrap"><span>↗</span><input id="repo-url" type="text" placeholder="github.com/owner/repository" value={url} onChange={(event) => { setUrl(event.target.value); setError(""); }} aria-invalid={Boolean(error)} aria-describedby={error ? "repo-url-error" : undefined} autoFocus /></div>
                         </div>
                         <div className="field-block">
                             <div className="field-label-row"><label>Reading level</label><span>Choose your altitude</span></div>
                             <DepthSelector value={depth} onChange={setDepth} />
                         </div>
                         <ApiKeySettings />
-                        {error && <p className="form-error">↳ {error}</p>}
+                        {error && <p id="repo-url-error" className="form-error" role="alert">↳ {error}</p>}
                         <button type="submit" className="btn btn-primary briefing-submit" disabled={loading}><span>{loading ? "Opening repo…" : "Build my briefing"}</span><span>↗</span></button>
                     </form>
-                    <div className="console-foot"><span>No account required</span><span>·</span><span>Keys stay yours</span><span>·</span><span>Markdown export</span></div>
                 </div>
             </section>
 
             <section className="feature-strip container-wide" aria-label="Features">
                 <div className="section-kicker"><span>What you get</span><span>01—04</span></div>
                 <div className="feature-grid">
-                    {features.map(([number, title, description]) => <article className="feature-card" key={number}><span className="feature-number">{number}</span><h2>{title}</h2><p>{description}</p></article>)}
+                    {features.map(([number, title, description]) => <article className="feature-card" key={number}><div className="feature-card-top"><span className="feature-number">{number}</span><Tooltip label={description}><span className="feature-info" aria-label={`More about ${title}`}>i</span></Tooltip></div><h2>{title}</h2><p>{description}</p></article>)}
                 </div>
             </section>
 

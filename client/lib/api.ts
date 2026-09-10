@@ -2,9 +2,16 @@
  * API client for the Repo Explainer backend
  */
 
-const API_BASE = process.env.NODE_ENV === "development"
-    ? "http://localhost:3001"
-    : (process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001");
+const configuredApiBase = process.env.NEXT_PUBLIC_API_URL?.trim();
+if (!configuredApiBase && process.env.NODE_ENV === "production") {
+    console.warn("NEXT_PUBLIC_API_URL is missing. Configure it before deploying the client.");
+}
+const API_BASE = configuredApiBase || (process.env.NODE_ENV === "development" ? "http://localhost:3001" : "");
+
+function apiUrl(path: string): string {
+    if (!API_BASE) throw new Error("The API is not configured. Set NEXT_PUBLIC_API_URL and rebuild the client.");
+    return `${API_BASE}${path}`;
+}
 
 export interface RequestOptions {
     apiKey?: string;
@@ -40,6 +47,7 @@ export interface ParseResult {
     };
     fileCount: number;
     cached: boolean;
+    analysisMeta?: { truncated: boolean; treeItemsReturned: number; filesIncluded: number; filesRead?: number };
 }
 
 export interface ExplainResult {
@@ -60,7 +68,7 @@ export interface AppConfig {
 }
 
 export async function getAppConfig(): Promise<AppConfig> {
-    const res = await fetch(`${API_BASE}/api/config`);
+    const res = await fetch(apiUrl("/api/config"));
     if (!res.ok) throw new Error("The API is not reachable.");
     return res.json();
 }
@@ -69,7 +77,7 @@ export async function getAppConfig(): Promise<AppConfig> {
  * Parse a GitHub repo — fetch structure and metadata
  */
 export async function parseRepo(url: string): Promise<ParseResult> {
-    const res = await fetch(`${API_BASE}/api/parse-repo`, {
+    const res = await fetch(apiUrl("/api/parse-repo"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ url }),
@@ -91,7 +99,7 @@ export async function explainRepo(
     depth: string,
     options?: RequestOptions,
 ): Promise<ExplainResult> {
-    const res = await fetch(`${API_BASE}/api/explain`, {
+    const res = await fetch(apiUrl("/api/explain"), {
         method: "POST",
         headers: headers(options),
         body: JSON.stringify({ url, depth, stream: false }),
@@ -113,7 +121,7 @@ export async function explainRepoStream(
     depth: string,
     options?: RequestOptions,
 ): Promise<ReadableStream<string>> {
-    const res = await fetch(`${API_BASE}/api/explain`, {
+    const res = await fetch(apiUrl("/api/explain"), {
         method: "POST",
         headers: headers(options),
         body: JSON.stringify({ url, depth, stream: true }),
@@ -147,7 +155,7 @@ export async function getChangeImpact(
     filePath: string,
     options?: RequestOptions,
 ): Promise<ChangeImpactResult> {
-    const res = await fetch(`${API_BASE}/api/change-impact`, {
+    const res = await fetch(apiUrl("/api/change-impact"), {
         method: "POST",
         headers: headers(options),
         body: JSON.stringify({ url, filePath }),
@@ -170,7 +178,7 @@ export async function sendChatMessage(
     history: Array<{ role: "user" | "assistant"; content: string }>,
     options?: RequestOptions,
 ): Promise<string> {
-    const res = await fetch(`${API_BASE}/api/chat`, {
+    const res = await fetch(apiUrl("/api/chat"), {
         method: "POST",
         headers: headers(options),
         body: JSON.stringify({ url, message, history }),

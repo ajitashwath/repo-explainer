@@ -2,7 +2,18 @@
 
 import Groq from 'groq-sdk';
 
-export const MODEL = process.env.GROQ_MODEL || 'llama-3.3-70b-versatile';
+// Groq retired llama-3.3-70b-versatile for developer/free-tier usage in Aug 2026.
+export const MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
+export const EXPLANATION_SCHEMA_VERSION = 2;
+
+export class LlmOutputError extends Error {
+    constructor(message: string) { super(message); this.name = 'LlmOutputError'; }
+}
+
+export function isUsableBriefing(content: string): boolean {
+    const value = content.trim();
+    return Boolean(value) && !/^\s*\**error\s*:/i.test(value) && !/403 .*does not have access/i.test(value) && value.includes('## Architecture map');
+}
 
 const SYSTEM_PROMPT = `You are the lead engineer onboarding someone into an unfamiliar repository.
 Be specific, candid, and useful. Ground every claim in the supplied tree or file excerpts.
@@ -84,6 +95,17 @@ function buildPrompt(ctx: RepoContext): string {
 Produce the full briefing now. The selected reading level is: ${DEPTH_PROMPTS[ctx.depth] || DEPTH_PROMPTS.developer}`;
 }
 
+function assertGeneratedContent(content: string, kind: 'briefing' | 'impact' | 'chat'): string {
+    const value = content.trim();
+    if (!value || /^\s*(error|\*?error)\s*:/i.test(value) || /403 .*does not have access/i.test(value)) {
+        throw new LlmOutputError('The model did not return usable analysis. Please retry or check the configured Groq model/key.');
+    }
+    if (kind === 'briefing' && !value.includes('## Architecture map')) {
+        throw new LlmOutputError('The model returned an incomplete briefing. Please retry.');
+    }
+    return value;
+}
+
 /**
  * Generate full explanation — section by section
  * Returns the full markdown content
@@ -99,7 +121,7 @@ export async function generateExplanation(ctx: RepoContext, apiKey?: string): Pr
         max_completion_tokens: 2600,
     });
 
-    const body = response.choices[0]?.message?.content?.trim() || 'No explanation generated.';
+    const body = assertGeneratedContent(response.choices[0]?.message?.content || '', 'briefing');
     return `# ${ctx.repoInfo.full_name}\n\n${ctx.repoInfo.description ? `> ${ctx.repoInfo.description}\n\n` : ''}**${ctx.repoInfo.language || 'Unknown'}** · ${ctx.repoInfo.stargazers_count.toLocaleString()} stars · ${ctx.depth} briefing\n\n${body}`;
 }
 
@@ -150,7 +172,7 @@ Return a concise Markdown report with exactly these headings: **Risk level**, **
         temperature: 0.2,
         max_completion_tokens: 2200,
     });
-    return response.choices[0]?.message?.content?.trim() || 'No impact analysis generated.';
+    return assertGeneratedContent(response.choices[0]?.message?.content || '', 'impact');
 }
 
 /**
@@ -183,5 +205,5 @@ If the question asks for a file or symbol not present in the context, say that p
         max_completion_tokens: 1800,
     });
 
-    return response.choices[0]?.message?.content?.trim() || 'No response generated.';
+    return assertGeneratedContent(response.choices[0]?.message?.content || '', 'chat');
 }

@@ -7,6 +7,7 @@ import CopyButton from "@/components/CopyButton";
 import ChatInterface from "@/components/ChatInterface";
 import { explainRepoStream, getChangeImpact, parseRepo, type ParseResult } from "@/lib/api";
 import { getStoredApiKey } from "@/lib/key-settings";
+import ErrorBoundary from "@/components/ErrorBoundary";
 
 function ExplainContent() {
     const searchParams = useSearchParams();
@@ -87,13 +88,13 @@ function ExplainContent() {
             <div className="briefing-layout">
                 <section className="briefing-main">
                     {!content && isStreaming && <div className="loading-state"><strong>Reading the repository</strong><span className="loading-pulse">Mapping the tree, finding entry points, and preparing your briefing…</span></div>}
-                    {content && <div className="fade-in"><MarkdownRenderer content={content} isStreaming={isStreaming} /></div>}
-                    {impact && <div className="tool-card fade-in" style={{ margin: "1rem 0" }}><div className="section-kicker"><span>Impact report · {selectedFile}</span><span>AI analysis</span></div><MarkdownRenderer content={impact} /></div>}
+                    {content && <ErrorBoundary><div className="fade-in"><MarkdownRenderer content={content} isStreaming={isStreaming} /></div></ErrorBoundary>}
+                    {impact && <ErrorBoundary><div className="tool-card fade-in" style={{ margin: "1rem 0" }}><div className="section-kicker"><span>Impact report · {selectedFile}</span><span>AI analysis</span></div><MarkdownRenderer content={impact} /></div></ErrorBoundary>}
                     {(content || !isStreaming) && <div className="fade-in" style={{ marginTop: "2rem" }}><ChatInterface url={url} apiKey={apiKey} suggestedQuestions={suggestedQuestions} /></div>}
                 </section>
 
                 <aside className="briefing-aside">
-                    <div className="meta-card"><h2>Repository snapshot</h2>{repo ? <div className="repo-meta"><div className="meta-row"><span>Language</span><span>{repo.repoInfo.language || "Mixed"}</span></div><div className="meta-row"><span>Stars</span><span>{repo.repoInfo.stargazers_count.toLocaleString()}</span></div><div className="meta-row"><span>Files inspected</span><span>{repo.fileCount}</span></div><div className="meta-row"><span>Depth</span><span>{depth}</span></div>{repo.repoInfo.topics.length > 0 && <div className="topic-list">{repo.repoInfo.topics.slice(0, 6).map((topic) => <span className="topic" key={topic}>{topic}</span>)}</div>}</div> : <p>Loading metadata…</p>}</div>
+                    <div className="meta-card"><h2>Repository snapshot</h2>{repo ? <div className="repo-meta"><div className="meta-row"><span>Language</span><span>{repo.repoInfo.language || "Mixed"}</span></div><div className="meta-row"><span>Stars</span><span>{repo.repoInfo.stargazers_count.toLocaleString()}</span></div><div className="meta-row"><span>Files included</span><span>{repo.fileCount}</span></div><div className="meta-row"><span>Depth</span><span>{depth}</span></div>{repo.analysisMeta?.truncated && <p className="form-error" role="status">GitHub returned a truncated tree. This briefing uses a partial view ({repo.analysisMeta.treeItemsReturned} tree items; up to 30 file contents read).</p>}{repo.repoInfo.topics.length > 0 && <div className="topic-list">{repo.repoInfo.topics.slice(0, 6).map((topic) => <span className="topic" key={topic}>{topic}</span>)}</div>}</div> : <p>Loading metadata…</p>}</div>
                     {repo && <div className="meta-card"><h2>File map</h2><div className="tree-list">{repo.tree.treeString}</div></div>}
                     <div className="tool-card"><h2>Change impact</h2><p>Choose a file to see what it touches, what might break, and a safer change sequence.</p><select className="file-picker" value={selectedFile} onChange={(event) => { setSelectedFile(event.target.value); setImpact(""); }}><option value="">Select a file…</option>{fileOptions.map((file) => <option key={file} value={file}>{file}</option>)}</select><button className="btn btn-primary btn-sm" onClick={runImpact} disabled={!selectedFile || impactLoading}>{impactLoading ? "Analyzing…" : "Analyze impact ↗"}</button></div>
                 </aside>

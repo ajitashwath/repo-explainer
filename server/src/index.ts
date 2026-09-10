@@ -3,6 +3,7 @@ dotenv.config();
 
 import express from 'express';
 import cors from 'cors';
+import rateLimit from 'express-rate-limit';
 import { repoRoutes } from './routes/repo';
 
 const app = express();
@@ -27,7 +28,15 @@ app.use(cors({
     },
     credentials: true,
 }));
-app.use(express.json({ limit: '10mb' }));
+app.use(express.json({ limit: '2mb' }));
+
+const expensiveRequestLimit = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: Number(process.env.API_RATE_LIMIT || 30),
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    message: { error: 'Too many analysis requests. Please wait before trying again.' },
+});
 
 // Health check
 app.get('/api/health', (_req, res) => {
@@ -35,7 +44,10 @@ app.get('/api/health', (_req, res) => {
 });
 
 // Routes
-app.use('/api', repoRoutes);
+app.use('/api', (req, res, next) => {
+    if (['/parse-repo', '/explain', '/change-impact', '/chat'].includes(req.path)) return expensiveRequestLimit(req, res, next);
+    return next();
+}, repoRoutes);
 
 // Error handler
 app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
@@ -43,8 +55,10 @@ app.use((err: Error, _req: express.Request, res: express.Response, _next: expres
     res.status(500).json({ error: err.message || 'Internal server error' });
 });
 
-app.listen(PORT, () => {
-    console.log(`\n⚡ Repo Explainer server running on http://localhost:${PORT}\n`);
-});
+if (require.main === module) {
+    app.listen(PORT, () => {
+        console.log(`\n⚡ Repo Explainer server running on http://localhost:${PORT}\n`);
+    });
+}
 
 export default app;

@@ -24,6 +24,11 @@ export interface GitHubTreeItem {
     url: string;
 }
 
+export interface RepoTree {
+    items: GitHubTreeItem[];
+    truncated: boolean;
+}
+
 export interface RepoInfo {
     full_name: string;
     description: string | null;
@@ -61,7 +66,7 @@ export async function getRepoInfo(owner: string, repo: string): Promise<RepoInfo
 /**
  * Fetch the full repo tree recursively
  */
-export async function fetchRepoTree(owner: string, repo: string, branch: string): Promise<GitHubTreeItem[]> {
+export async function fetchRepoTree(owner: string, repo: string, branch: string): Promise<RepoTree> {
     const res = await fetch(
         `${GITHUB_API}/repos/${owner}/${repo}/git/trees/${branch}?recursive=1`,
         { headers: getHeaders() }
@@ -77,7 +82,7 @@ export async function fetchRepoTree(owner: string, repo: string, branch: string)
         console.warn(`[WARN] Repo tree was truncated — very large repo. Some files may be missing.`);
     }
 
-    return data.tree as GitHubTreeItem[];
+    return { items: (data.tree || []) as GitHubTreeItem[], truncated: Boolean(data.truncated) };
 }
 
 /**

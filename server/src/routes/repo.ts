@@ -5,15 +5,25 @@
 import { Router, Request, Response } from 'express';
 import { parseGitHubUrl, filterTree, getFilesToRead, buildTreeString } from '../utils/parse';
 import { getRepoInfo, fetchRepoTree, fetchMultipleFiles } from '../services/github';
-import { generateExplanation, generateExplanationStream, generateChangeImpact, chatWithRepo, MODEL, RepoContext } from '../services/llm';
-import { findRepo, saveRepo, findExplanation, saveExplanation } from '../services/supabase';
+import { generateExplanation, generateExplanationStream, generateChangeImpact, chatWithRepo, MODEL, RepoContext, EXPLANATION_SCHEMA_VERSION, isUsableBriefing } from '../services/llm';
+import { findRepo, saveRepo, findExplanation, saveExplanation } from '../services/memory-cache';
 
 export const repoRoutes = Router();
+const MAX_URL_LENGTH = 500;
+const MAX_FILE_PATH_LENGTH = 500;
+const MAX_CHAT_MESSAGE_LENGTH = 6000;
+const MAX_HISTORY_ITEMS = 12;
 
 function requestApiKey(req: Request): string | undefined {
     const value = req.header('x-groq-api-key');
-    if (!value || value.length > 300) return undefined;
-    return value.trim() || undefined;
+    const trimmed = value?.trim();
+    if (!trimmed || trimmed.length > 300 || !/^gsk_[A-Za-z0-9_-]{20,}$/.test(trimmed)) return undefined;
+    return trimmed;
+}
+
+function hasInvalidPersonalKey(req: Request): boolean {
+    const value = req.header('x-groq-api-key')?.trim();
+    return Boolean(value && !/^gsk_[A-Za-z0-9_-]{20,}$/.test(value));
 }
 
 function hasApiKey(apiKey?: string): boolean {
@@ -36,7 +46,7 @@ repoRoutes.post('/parse-repo', async (req: Request, res: Response) => {
     try {
         const { url } = req.body;
 
-        if (!url) {
+        if (!url || typeof url !== 'string' || url.length > MAX_URL_LENGTH) {
             return res.status(400).json({ error: 'GitHub URL is required' });
         }
 
@@ -59,25 +69,27 @@ repoRoutes.post('/parse-repo', async (req: Request, res: Response) => {
                 tree: cached.parsed_tree,
                 fileCount: cached.parsed_tree?.files?.filter((file: { type: string }) => file.type === 'file').length || 0,
                 cached: true,
+                analysisMeta: cached.parsed_tree?.analysisMeta,
             });
         }
 
         console.log(`[PARSE] Fetching repo: ${owner}/${repo}`);
 
         // Fetch repo info + tree in parallel
-        const [repoInfo, rawTree] = await Promise.all([
+        const [repoInfo, treeResult] = await Promise.all([
             getRepoInfo(owner, repo),
             fetchRepoTree(owner, repo, 'HEAD'),
         ]);
 
         // Apply parsing rules
+        const rawTree = treeResult.items;
         const filteredTree = filterTree(rawTree);
         const treeString = buildTreeString(filteredTree);
 
         console.log(`[PARSE] ${rawTree.length} items → ${filteredTree.length} after filtering`);
 
         // Save to DB
-        const id = await saveRepo(url, owner, repo, { files: filteredTree, treeString }, repoInfo);
+        const id = await saveRepo(url, owner, repo, { files: filteredTree, treeString, analysisMeta: { truncated: treeResult.truncated, treeItemsReturned: rawTree.length, filesIncluded: filteredTree.filter(f => f.type === 'file').length } }, repoInfo);
 
         return res.json({
             id,
@@ -87,6 +99,7 @@ repoRoutes.post('/parse-repo', async (req: Request, res: Response) => {
             tree: { files: filteredTree, treeString },
             fileCount: filteredTree.filter(f => f.type === 'file').length,
             cached: false,
+            analysisMeta: { truncated: treeResult.truncated, treeItemsReturned: rawTree.length, filesIncluded: filteredTree.filter(f => f.type === 'file').length },
         });
     } catch (error: any) {
         console.error('[PARSE ERROR]', error.message);
@@ -102,7 +115,7 @@ repoRoutes.post('/explain', async (req: Request, res: Response) => {
     try {
         const { url, depth = 'developer', stream = false, force = false } = req.body;
 
-        if (!url) {
+        if (!url || typeof url !== 'string' || url.length > MAX_URL_LENGTH) {
             return res.status(400).json({ error: 'GitHub URL is required' });
         }
 
@@ -121,7 +134,7 @@ repoRoutes.post('/explain', async (req: Request, res: Response) => {
         const cachedRepo = await findRepo(owner, repo);
         if (cachedRepo && !force) {
             const cachedExplanation = await findExplanation(cachedRepo.id, depth);
-            const isCurrentFormat = Boolean(cachedExplanation?.content.includes('## Architecture map'));
+            const isCurrentFormat = cachedExplanation?.schema_version === EXPLANATION_SCHEMA_VERSION;
             if (cachedExplanation && isCurrentFormat) {
                 console.log(`[CACHE] Found cached explanation for ${owner}/${repo} @ ${depth}`);
                 if (stream) {
@@ -137,6 +150,7 @@ repoRoutes.post('/explain', async (req: Request, res: Response) => {
             }
         }
 
+        if (hasInvalidPersonalKey(req)) return res.status(400).json({ error: 'Invalid Groq API key format. Keys should start with gsk_.' });
         const apiKey = requestApiKey(req);
         if (!hasApiKey(apiKey)) {
             return res.status(400).json({ error: 'Add a Groq API key in Settings or configure GROQ_API_KEY on the server.' });
@@ -145,11 +159,12 @@ repoRoutes.post('/explain', async (req: Request, res: Response) => {
         console.log(`[EXPLAIN] Generating explanation for ${owner}/${repo} @ ${depth}`);
 
         // Fetch repo info + tree
-        const [repoInfo, rawTree] = await Promise.all([
+        const [repoInfo, treeResult] = await Promise.all([
             getRepoInfo(owner, repo),
             fetchRepoTree(owner, repo, 'HEAD'),
         ]);
 
+        const rawTree = treeResult.items;
         const filteredTree = filterTree(rawTree);
         const treeString = buildTreeString(filteredTree);
         const filesToRead = getFilesToRead(filteredTree);
@@ -181,15 +196,17 @@ repoRoutes.post('/explain', async (req: Request, res: Response) => {
                 fullContent += chunk;
                 res.write(chunk);
             }
-            res.end();
-
             // Cache in background
-            if (cachedRepo) {
+            if (isUsableBriefing(fullContent) && cachedRepo) {
                 await saveExplanation(cachedRepo.id, depth, fullContent);
-            } else {
+            } else if (isUsableBriefing(fullContent)) {
                 const repoId = await saveRepo(url, owner, repo, { files: filteredTree, treeString }, repoInfo);
                 if (repoId) await saveExplanation(repoId, depth, fullContent);
+            } else if (!isUsableBriefing(fullContent)) {
+                // The stream has already started, so make the failure explicit and never cache it.
+                res.write('\n\n> Analysis failed: the model returned incomplete content. Please retry.');
             }
+            res.end();
         } else {
             // Full response
             const explanation = await generateExplanation(ctx, apiKey);
@@ -207,10 +224,12 @@ repoRoutes.post('/explain', async (req: Request, res: Response) => {
                 repoId,
                 explanation,
                 cached: false,
+                analysisMeta: { truncated: treeResult.truncated, treeItemsReturned: rawTree.length, filesRead: filesToRead.length },
             });
         }
     } catch (error: any) {
         console.error('[EXPLAIN ERROR]', error.message);
+        if (res.headersSent) return res.end('\n\n> Analysis failed while generating the briefing. Please retry.');
         return res.status(500).json({ error: error.message });
     }
 });
@@ -223,7 +242,7 @@ repoRoutes.post('/change-impact', async (req: Request, res: Response) => {
     try {
         const { url, filePath } = req.body;
 
-        if (!url || !filePath) {
+        if (!url || !filePath || typeof url !== 'string' || typeof filePath !== 'string' || url.length > MAX_URL_LENGTH || filePath.length > MAX_FILE_PATH_LENGTH) {
             return res.status(400).json({ error: 'Both url and filePath are required' });
         }
 
@@ -232,6 +251,7 @@ repoRoutes.post('/change-impact', async (req: Request, res: Response) => {
             return res.status(400).json({ error: 'Invalid GitHub URL' });
         }
 
+        if (hasInvalidPersonalKey(req)) return res.status(400).json({ error: 'Invalid Groq API key format. Keys should start with gsk_.' });
         const apiKey = requestApiKey(req);
         if (!hasApiKey(apiKey)) {
             return res.status(400).json({ error: 'Add a Groq API key in Settings or configure GROQ_API_KEY on the server.' });
@@ -241,11 +261,12 @@ repoRoutes.post('/change-impact', async (req: Request, res: Response) => {
 
         console.log(`[IMPACT] Analyzing change impact for ${filePath} in ${owner}/${repo}`);
 
-        const [repoInfo, rawTree] = await Promise.all([
+        const [repoInfo, treeResult] = await Promise.all([
             getRepoInfo(owner, repo),
             fetchRepoTree(owner, repo, 'HEAD'),
         ]);
 
+        const rawTree = treeResult.items;
         const filteredTree = filterTree(rawTree);
         const treeString = buildTreeString(filteredTree);
         const filesToRead = getFilesToRead(filteredTree);
@@ -283,7 +304,7 @@ repoRoutes.post('/chat', async (req: Request, res: Response) => {
     try {
         const { url, message, history } = req.body;
 
-        if (!url || !message) {
+        if (!url || !message || typeof url !== 'string' || typeof message !== 'string' || url.length > MAX_URL_LENGTH || message.length > MAX_CHAT_MESSAGE_LENGTH) {
             return res.status(400).json({ error: 'URL and message are required' });
         }
 
@@ -293,6 +314,7 @@ repoRoutes.post('/chat', async (req: Request, res: Response) => {
         }
 
         const { owner, repo } = parsed;
+        if (hasInvalidPersonalKey(req)) return res.status(400).json({ error: 'Invalid Groq API key format. Keys should start with gsk_.' });
         const apiKey = requestApiKey(req);
 
         if (!hasApiKey(apiKey)) {
@@ -308,11 +330,12 @@ repoRoutes.post('/chat', async (req: Request, res: Response) => {
         // Optimization: Use Supabase cache if available to get the tree, 
         // but we still need file contents.
 
-        const [repoInfo, rawTree] = await Promise.all([
+        const [repoInfo, treeResult] = await Promise.all([
             getRepoInfo(owner, repo),
             fetchRepoTree(owner, repo, 'HEAD'),
         ]);
 
+        const rawTree = treeResult.items;
         const filteredTree = filterTree(rawTree);
         const treeString = buildTreeString(filteredTree);
         const filesToRead = getFilesToRead(filteredTree);
@@ -330,7 +353,8 @@ repoRoutes.post('/chat', async (req: Request, res: Response) => {
             depth: 'developer', // Default depth for chat context
         };
 
-        const reply = await chatWithRepo(ctx, message, history || [], apiKey);
+        const safeHistory = Array.isArray(history) ? history.slice(-MAX_HISTORY_ITEMS).filter((item: any) => item && (item.role === 'user' || item.role === 'assistant') && typeof item.content === 'string' && item.content.length <= MAX_CHAT_MESSAGE_LENGTH) : [];
+        const reply = await chatWithRepo(ctx, message, safeHistory, apiKey);
 
         return res.json({
             reply,

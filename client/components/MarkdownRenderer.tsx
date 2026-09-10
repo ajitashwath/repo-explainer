@@ -3,8 +3,6 @@
 import React from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import rehypeHighlight from "rehype-highlight";
-import "highlight.js/styles/github-dark.css";
 import CollapsibleSection from "./CollapsibleSection";
 import CopyButton from "./CopyButton";
 
@@ -72,6 +70,20 @@ export default function MarkdownRenderer({
 }: MarkdownRendererProps) {
     const sections = parseSections(content);
 
+    const markdownComponents = {
+        pre({ children, ...props }: React.HTMLAttributes<HTMLPreElement>) {
+            const codeElement = React.Children.toArray(children)[0];
+            const codeChildren = React.isValidElement<{ children?: React.ReactNode }>(codeElement) ? codeElement.props.children : children;
+            const value = String(codeChildren ?? "").replace(/\n$/, "");
+            return (
+                <div className="code-block-wrap">
+                    <div className="code-copy"><CopyButton text={value} label="COPY CODE" /></div>
+                    <pre {...props}>{children}</pre>
+                </div>
+            );
+        },
+    };
+
     return (
         <div className="markdown-renderer">
             {sections.map((section, i) => {
@@ -80,7 +92,7 @@ export default function MarkdownRenderer({
                         <div key={i} className="markdown-content">
                             <ReactMarkdown
                                 remarkPlugins={[remarkGfm]}
-                                rehypePlugins={[rehypeHighlight]}
+                                components={markdownComponents}
                             >
                                 {section.body}
                             </ReactMarkdown>
@@ -105,7 +117,7 @@ export default function MarkdownRenderer({
                             >
                                 <ReactMarkdown
                                     remarkPlugins={[remarkGfm]}
-                                    rehypePlugins={[rehypeHighlight]}
+                                    components={markdownComponents}
                                 >
                                     {section.body}
                                 </ReactMarkdown>

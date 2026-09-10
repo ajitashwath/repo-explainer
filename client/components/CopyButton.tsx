@@ -9,31 +9,45 @@ interface CopyButtonProps {
 
 export default function CopyButton({ text, label = "COPY" }: CopyButtonProps) {
     const [copied, setCopied] = useState(false);
+    const [failed, setFailed] = useState(false);
 
     const handleCopy = async () => {
+        setFailed(false);
         try {
-            await navigator.clipboard.writeText(text);
+            if (navigator.clipboard?.writeText) {
+                await navigator.clipboard.writeText(text);
+            } else {
+                throw new Error("Clipboard API unavailable");
+            }
             setCopied(true);
             setTimeout(() => setCopied(false), 2000);
         } catch {
-            // Fallback
             const ta = document.createElement("textarea");
             ta.value = text;
+            ta.setAttribute("readonly", "true");
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
             document.body.appendChild(ta);
             ta.select();
-            document.execCommand("copy");
+            const copiedWithFallback = document.execCommand("copy");
             document.body.removeChild(ta);
-            setCopied(true);
-            setTimeout(() => setCopied(false), 2000);
+            if (copiedWithFallback) {
+                setCopied(true);
+                setTimeout(() => setCopied(false), 2000);
+            } else {
+                setFailed(true);
+            }
         }
     };
 
     return (
         <button
-            onClick={handleCopy}
+            type="button"
+            onClick={() => void handleCopy()}
+            aria-label={`Copy ${label.toLowerCase()}`}
             className="btn btn-secondary btn-sm copy-button"
         >
-            {copied ? "✓ COPIED" : label}
+            {copied ? "✓ COPIED" : failed ? "COPY FAILED" : label}
         </button>
     );
 }

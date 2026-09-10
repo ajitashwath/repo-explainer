@@ -72,21 +72,18 @@ export interface ParsedFile {
  * Extract owner and repo name from a GitHub URL
  */
 export function parseGitHubUrl(url: string): { owner: string; repo: string } | null {
-    const patterns = [
-        /github\.com\/([^\/]+)\/([^\/\?#]+)/,
-        /^([^\/]+)\/([^\/]+)$/,
-    ];
-
-    for (const pattern of patterns) {
-        const match = url.match(pattern);
-        if (match) {
-            return {
-                owner: match[1],
-                repo: match[2].replace(/\.git$/, ''),
-            };
-        }
+    const value = url.trim();
+    const shorthand = value.match(/^([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)$/);
+    if (shorthand) return { owner: shorthand[1], repo: shorthand[2].replace(/\.git$/, '') };
+    try {
+        const parsed = new URL(value.match(/^https?:\/\//i) ? value : `https://${value}`);
+        if (parsed.hostname.toLowerCase() !== 'github.com') return null;
+        const [owner, repo] = parsed.pathname.split('/').filter(Boolean);
+        if (!owner || !repo || parsed.pathname.split('/').filter(Boolean).length !== 2) return null;
+        return { owner, repo: repo.replace(/\.git$/, '') };
+    } catch {
+        return null;
     }
-    return null;
 }
 
 /**

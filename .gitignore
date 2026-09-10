@@ -4,3 +4,6 @@ dist/
 server/.env
 client/.env.local
 *.log
+server/data/
+data/*.json
+*.db

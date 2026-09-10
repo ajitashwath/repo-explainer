@@ -1,0 +1,16 @@
+# Repo Explainer
+
+Repo Explainer turns a public GitHub repository into an evidence-grounded engineering briefing.
+
+## Product pages
+
+- /: create a repository briefing
+- /services/repository-briefings: architecture and onboarding analysis
+- /services/change-impact: file-level blast-radius analysis
+- /services/repo-chat: follow-up questions grounded in inspected files
+- /about: product principles and limits
+- /blog: repository-reading notes
+
+## Accuracy and limits
+
+Analyses are based on a filtered GitHub tree and a bounded set of file excerpts. Large, deep, binary, or truncated repositories can produce partial analysis. The product should communicate uncertainty instead of inventing facts.
